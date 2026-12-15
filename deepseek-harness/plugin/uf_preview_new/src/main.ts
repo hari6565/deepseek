@@ -31,19 +31,40 @@ function isFilePath(input: string): boolean {
  * if it's a JSON string, parses it; otherwise returns as-is (already an object).
  */
 async function resolveNodedata(input: unknown): Promise<unknown> {
-  if (typeof input === "string") {
-    const trimmed = input.trim();
-    // Check if it's a file path
-    if (isFilePath(trimmed)) {
-      console.log(`[uf_preview_new] Reading nodedata from file: ${trimmed}`);
-      const fileContent = await readFile(trimmed, "utf-8");
-      return JSON.parse(fileContent);
+  let value = input;
+  // A few hops: '{"filePath": "..."}' (string) -> { filePath } -> path -> file contents.
+  for (let hops = 0; hops < 4; hops++) {
+    if (typeof value === "string") {
+      const trimmed = value.trim().replace(/^["']|["']$/g, "");
+      if (isFilePath(trimmed)) {
+        console.log(`[uf_preview_new] Reading nodedata from file: ${trimmed}`);
+        value = JSON.parse(await readFile(trimmed, "utf-8"));
+        continue;
+      }
+      try {
+        value = JSON.parse(trimmed);
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        throw new Error(
+          `uf_preview_new: "nodedata" is neither an existing file path nor valid JSON (${message}). ` +
+            `Pass the "filePath" string returned by uf_body_new_generate.`,
+        );
+      }
+      continue;
     }
-    // Otherwise try to parse as JSON string
-    return JSON.parse(trimmed);
+    // Only a { filePath } wrapper (not the full { NDP, ... , filePath } bundle): follow the path.
+    if (
+      value &&
+      typeof value === "object" &&
+      !("NDP" in value) &&
+      typeof (value as { filePath?: unknown }).filePath === "string"
+    ) {
+      value = (value as { filePath: string }).filePath;
+      continue;
+    }
+    break;
   }
-  // Already an object
-  return input;
+  return value;
 }
 
 export const name = "uf_preview_new";
@@ -309,6 +330,8 @@ export function apply(ctx: Context, config: Config) {
             }
             const message =
               cause instanceof Error ? cause.message : String(cause);
+            // Our own input errors (bad nodedata) are not a reachability problem.
+            if (message.startsWith("uf_preview_new:")) throw cause;
             throw new Error(
               `uf_preview_new: could not reach the code-gen service at ${config.codeGenUrl}: ${message}`,
             );
