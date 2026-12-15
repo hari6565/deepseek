@@ -49,3 +49,5 @@ new approach
 
 
     User uf_skeleton_new to Create a customergroup with a heading 'Customer Form' and name, email and phone number inputs and save and cancel buttons and a customer table with name, email and phone number column.Then pass its nodeTree result into uf_body_new  tool to get the full artifact bundle. then pass the uf_body_new tool result to uf_preview_new tool.
+
+    pnpm dsh web --patch ./plugin/humantoai/src/cordis.yml --patch

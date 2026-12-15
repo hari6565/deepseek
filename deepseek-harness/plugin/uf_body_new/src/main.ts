@@ -6,6 +6,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
+import { resolveNodeTreeInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
 import { buildNds } from './builders/nds.builder.ts'
@@ -83,15 +84,25 @@ export function apply(ctx: Context, config: Config) {
   ctx.tools.register(defineTool({
     name: 'uf_body_new_generate',
     description:
-      'Derive the NDP/NDS/NDU/UFS/UO artifact bundle from a uf_skeleton_new_generate skeleton '
+      'Derive the NDP/NDS/NDU/UFS/UO artifact bundle from a skeleton_maker_generate / uf_skeleton_new_generate '
+      + 'node tree (pass skeleton_maker_generate\'s "filePath" as "filePath"; do not re-type the tree) '
       + '(the expanded ui-skeleton-spec.md node catalog, arbitrary nesting depth, grid taken from '
       + 'the input as-is). Pure structural transformation -- no model call.',
     parameters: {
+      filePath: {
+        type: 'string',
+        description: 'PREFERRED. The "filePath" returned by skeleton_maker_generate: the tool reads the node tree '
+          + 'from that file, so you never re-type the tree. Pass exactly that path string.',
+      },
       nodeTree: {
         type: 'json',
-        required: true,
-        description: 'Array containing exactly one root node, matching uf_skeleton_new_generate\'s output shape '
-          + '(every node already carries its own "grid").',
+        description: 'Only if you have no filePath: array containing exactly one root node, matching '
+          + 'uf_skeleton_new_generate\'s output shape (every node already carries its own "grid"). '
+          + 'A file path string is also accepted here.',
+      },
+      nodedata: {
+        type: 'json',
+        description: 'Alias of "nodeTree"/"filePath" (the name uf_preview_new_generate uses). Same accepted values.',
       },
       artifactName: {
         type: 'string',
@@ -111,26 +122,27 @@ export function apply(ctx: Context, config: Config) {
           filePath: { type: 'string', required: true },
         },
       },
-      render: (_args, value) => [{
-        type: 'text',
-        text: `Written to ${value.filePath}\n\n` + JSON.stringify(value, null, 2),
-      }],
+      // The bundle is large (hundreds of KB for a real screen). Dumping it into the model's
+      // context overflows small models before the next tool call, so show a summary only;
+      // the full bundle is in the tool result value and in the file.
+      render: (_args, value) => {
+        const count = (v: unknown): number => (Array.isArray(v) ? v.length : Object.keys((v ?? {}) as object).length)
+        return [{
+          type: 'text',
+          text: `Written to ${value.filePath}\n`
+            + `NDP: ${String(count(value.NDP))} nodes, NDS: ${String(count(value.NDS))}, NDU: ${String(count(value.NDU))}, `
+            + `UFS: ${String(count(value.UFS))}\n\n`
+            + `Next: call uf_preview_new_generate with nodedata = "${value.filePath}" (the path string only).`,
+        }]
+      },
     },
     async execute(args:any) {
-      // Accept what a chained caller actually passes: the array itself, a JSON string of it,
-      // the whole skeleton_maker/uf_skeleton_new result ({ nodeTree: [...] }), or a bare root node.
-      let basicNodeTreeData: any = typeof args.nodeTree === 'string' ? JSON.parse(args.nodeTree) : args.nodeTree;
-      if (basicNodeTreeData && !Array.isArray(basicNodeTreeData) && typeof basicNodeTreeData === 'object') {
-        basicNodeTreeData = 'nodeTree' in basicNodeTreeData ? basicNodeTreeData.nodeTree : [basicNodeTreeData];
-        if (typeof basicNodeTreeData === 'string') basicNodeTreeData = JSON.parse(basicNodeTreeData);
-        if (basicNodeTreeData && !Array.isArray(basicNodeTreeData) && typeof basicNodeTreeData === 'object') basicNodeTreeData = [basicNodeTreeData];
-      }
-      if(!("nodeTree" in basicNodeTreeData) && basicNodeTreeData?.nodeTree?.lenght==0&&basicNodeTreeData?.nodeTree?.at(0)?.nodeId!='root')
-      {
-        throw "cant make a UF json"
-      }
+      // Accepts a file path (preferred), the array, a JSON string, the whole skeleton_maker
+      // result or a bare root node -- see resolve-input.ts. validateRequest then checks the
+      // tree itself (one root Canvas, valid types, ...).
+      const basicNodeTreeData = resolveNodeTreeInput(args.filePath, args.nodeTree, args.nodedata)
       const body: GenerateJsonRequest & { artifactName?: string } = {
-        nodeTree:basicNodeTreeData,
+        nodeTree: basicNodeTreeData as InputNode[],
         artifactName: args.artifactName,
       }
       const response = generate(body, config);
