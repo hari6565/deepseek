@@ -6,7 +6,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { normalizeScreen } from './catalog.ts'
 import type { Result } from './catalog.ts'
 import { SYSTEM_PROMPT } from './system-prompt.ts'
-import { enrichScreen, runIdOf } from './enrich.ts'
+import { appSlug, enrichScreen, runIdOf } from './enrich.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -28,7 +28,7 @@ export interface Config {
   maxAttempts: number
   /** How many times to feed validation errors back to the model for a corrected answer. */
   maxRepairAttempts: number
-  /** Base folder for saved responses; this plugin writes into its own "humantoai" subfolder. */
+  /** Base folder. Files go to <tempDir>/<application>/humantoai/, e.g. <tempDir>/user_registration_form/humantoai/. */
   tempDir: string
 }
 
@@ -198,7 +198,7 @@ export function apply(ctx: Context, config: Config) {
             const screen = enrichScreen(result.screen)
             // The next tool reads this file, so the save must succeed. The file holds the pure
             // result; the returned object adds only its "filePath".
-            const dir = join(config.tempDir, 'humantoai')
+            const dir = join(config.tempDir, appSlug(args.prompt), 'humantoai')
             mkdirSync(dir, { recursive: true })
             const filePath = join(dir, `${runIdOf(screen)}.json`)
             writeFileSync(filePath, JSON.stringify(screen, null, 2))

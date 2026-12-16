@@ -91,3 +91,13 @@ export function runIdFromNodeIds(ids: string[]): string {
 export function runIdOf(screen: EnrichedScreen): string {
   return runIdFromNodeIds(Object.values(screen.children).flatMap(g => [g.nodeId, ...g.children.map(c => c.nodeId)]))
 }
+
+/**
+ * Folder name for an application, from the user's request:
+ * "User Registration Form" -> "user_registration_form". Every plugin's files for that
+ * application live under <tempDir>/<slug>/{humantoai,skeleton_maker,uf_body_new}/.
+ */
+export function appSlug(request: string): string {
+  const slug = request.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60).replace(/_+$/g, '')
+  return slug || 'untitled'
+}

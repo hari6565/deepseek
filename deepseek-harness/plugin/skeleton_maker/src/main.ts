@@ -6,7 +6,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { buildNodeTree } from './build.ts'
 import { parseInput } from './input.ts'
-import { loadScreen } from './resolve-input.ts'
+import { appDirFromSource, loadScreen } from './resolve-input.ts'
 
 export const name = 'skeleton_maker'
 export const inject = ['tools']
@@ -14,7 +14,7 @@ export const inject = ['tools']
 // No model call: the humantoai result already names every control, and the node tree
 // (ids, parents, labels, grid) is computed from it.
 export interface Config {
-  /** Base folder; node trees are written into its "skeleton_maker" subfolder so the next tool can be handed just the path. */
+  /** Base folder. Output goes to <application>/skeleton_maker/, the application folder being the one the humantoai file is in. */
   tempDir: string
 }
 export const Config: Schema<Config> = Schema.object({
@@ -80,7 +80,8 @@ export function apply(ctx: Context, config: Config) {
       const ids = screen.groups.flatMap(g => [g.id, ...g.items.map(it => it.id)])
       const runId = loaded.runId
         ?? (ids.every((id): id is string => typeof id === 'string') ? runIdFromNodeIds(ids) : randomUUID())
-      const dir = join(config.tempDir, 'skeleton_maker')
+      // Same application folder as the humantoai file this was read from.
+      const dir = join(appDirFromSource(loaded.source, 'humantoai') ?? join(config.tempDir, 'untitled'), 'skeleton_maker')
       mkdirSync(dir, { recursive: true })
       const filePath = join(dir, `${runId}.json`)
       writeFileSync(filePath, JSON.stringify(result, null, 2))

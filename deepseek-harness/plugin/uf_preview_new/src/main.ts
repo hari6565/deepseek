@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
 import Schema from "@deepseek-ai/schemastery";
@@ -30,14 +30,16 @@ function isFilePath(input: string): boolean {
  * Resolves nodedata input: if it's a file path, reads the JSON from the file;
  * if it's a JSON string, parses it; otherwise returns as-is (already an object).
  */
-async function resolveNodedata(input: unknown): Promise<unknown> {
+async function resolveNodedata(input: unknown): Promise<{ value: unknown; source?: string }> {
   let value = input;
+  let source: string | undefined; // the file the data was read from, if any
   // A few hops: '{"filePath": "..."}' (string) -> { filePath } -> path -> file contents.
   for (let hops = 0; hops < 4; hops++) {
     if (typeof value === "string") {
       const trimmed = value.trim().replace(/^["']|["']$/g, "");
       if (isFilePath(trimmed)) {
         console.log(`[uf_preview_new] Reading nodedata from file: ${trimmed}`);
+        source = trimmed;
         value = JSON.parse(await readFile(trimmed, "utf-8"));
         continue;
       }
@@ -64,7 +66,22 @@ async function resolveNodedata(input: unknown): Promise<unknown> {
     }
     break;
   }
-  return value;
+  return { value, source };
+}
+
+const RUN_ID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i;
+
+/**
+ * For the uf_body_new file "<app>/uf_body_new/<uuid>.json" returns where this run's preview
+ * response goes: "<app>/uf_preview_new/<uuid>.json" (same application folder, same uuid).
+ * Without such a path (data passed by value) it falls back to "<tempDir>/untitled/uf_preview_new/<new uuid>.json".
+ */
+function previewSavePath(tempDir: string, source: string | undefined): string {
+  const stageDir = source ? path.dirname(source) : undefined;
+  const appDir =
+    stageDir && path.basename(stageDir) === "uf_body_new" ? path.dirname(stageDir) : path.join(tempDir, "untitled");
+  const runId = (source && RUN_ID_FILE.exec(path.basename(source))?.[1]?.toLowerCase()) || uuid();
+  return path.join(appDir, "uf_preview_new", `${runId}.json`);
 }
 
 export const name = "uf_preview_new";
@@ -98,6 +115,8 @@ export interface Config {
   autoStart: boolean;
   /** How long to wait for the preview app to come up before giving up. */
   startTimeoutMs: number;
+  /** Base folder. The response is saved to <application>/uf_preview_new/<uuid>.json next to the other plugins' files. */
+  tempDir: string;
 }
 
 export const Config: Schema<Config> = Schema.object({
@@ -122,6 +141,7 @@ export const Config: Schema<Config> = Schema.object({
   appPort: Schema.number().default(4000),
   autoStart: Schema.boolean().default(true),
   startTimeoutMs: Schema.number().default(30_000),
+  tempDir: Schema.string().default("D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_"),
 });
 
 /** Polls the preview app's hand-off route until it answers, or throws on timeout/abort. */
@@ -238,16 +258,16 @@ export function apply(ctx: Context, config: Config) {
       name: "uf_preview_new_generate",
       description:
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
-        "service, from the full uf_body_new_generate result, and push it into the running preview app " +
+        "service, from the file uf_body_new_generate saved (pass its \"filePath\" as \"nodedata\"), and push it into the running preview app " +
         `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
       parameters: {
         nodedata: {
           type: "json",
           required: true,
           description:
-            "The full uf_body_new_generate result: { NDP, NDS, NDU, UFS, UO }, OR the \"filePath\" " +
-            "uf_body_new_generate returns -- this tool reads the JSON from that file directly, " +
-            "so you don't need to re-emit the whole blob as an argument.",
+            "PREFERRED: the \"filePath\" string returned by uf_body_new_generate -- this tool reads the JSON " +
+            "from that file, so never paste the bundle. (The full { NDP, NDS, NDU, UFS, UO } result is " +
+            "also accepted.)",
         },
         key: {
           type: "string",
@@ -263,6 +283,7 @@ export function apply(ctx: Context, config: Config) {
           properties: {
             code: { type: "string", required: true },
             previewUrl: { type: "string" },
+            filePath: { type: "string" },
           },
         },
         render: (_args, value) => [
@@ -270,8 +291,10 @@ export function apply(ctx: Context, config: Config) {
             type: "text",
             text:
               (value.previewUrl
-                ? `Live preview: ${value.previewUrl}\n\n`
+                ? `Live preview: ${value.previewUrl}\n`
                 : "") +
+              (value.filePath ? `Saved to ${value.filePath}\n` : "") +
+              "\n" +
               "```jsx\n" +
               value.code +
               "\n```",
@@ -293,13 +316,16 @@ export function apply(ctx: Context, config: Config) {
         );
 
         let responseData: unknown;
+        let source: string | undefined;
         try {
           try {
             // Resolve nodedata: accepts the full object directly, a JSON
             // string, OR a file path -- e.g. the "filePath" that
             // uf_body_new_generate returns, so a caller can hand this tool
             // just that path instead of re-emitting the whole JSON blob.
-            const resolvedNodedata = await resolveNodedata(args.nodedata);
+            const resolved = await resolveNodedata(args.nodedata);
+            const resolvedNodedata = resolved.value;
+            source = resolved.source;
             const response = await axios.post(
               config.codeGenUrl,
               {
@@ -350,8 +376,22 @@ export function apply(ctx: Context, config: Config) {
             ? extractCode(responseData)
             : JSON.stringify(responseData);
 
+        // Keep this plugin's response beside the others: <app>/uf_preview_new/<uuid>.json.
+        const save = (previewUrl?: string): string | undefined => {
+          try {
+            const filePath = previewSavePath(config.tempDir, source);
+            mkdirSync(path.dirname(filePath), { recursive: true });
+            writeFileSync(filePath, JSON.stringify({ code, ...(previewUrl ? { previewUrl } : {}) }, null, 2));
+            return filePath;
+          } catch (cause) {
+            console.warn(`[uf_preview_new] could not save the response: ${cause instanceof Error ? cause.message : String(cause)}`);
+            return undefined;
+          }
+        };
+
         if (!config.autoStart) {
-          return { code };
+          const filePath = save();
+          return { code, ...(filePath ? { filePath } : {}) };
         }
 
         // await waitForAppReady(previewAppUrl, config.startTimeoutMs, exec.signal);
@@ -369,7 +409,9 @@ export function apply(ctx: Context, config: Config) {
           );
         }
 
-        return { code, previewUrl: `${previewAppUrl}/UF/${tempuuid}` };
+        const previewUrl = `${previewAppUrl}/UF/${tempuuid}`;
+        const filePath = save(previewUrl);
+        return { code, previewUrl, ...(filePath ? { filePath } : {}) };
       },
     }),
   );

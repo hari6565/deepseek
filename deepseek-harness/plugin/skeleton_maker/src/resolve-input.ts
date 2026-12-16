@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 
 const looksLikePath = (s: string): boolean => /^[A-Za-z]:[\\/]/.test(s) || s.startsWith('/')
 const RUN_ID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i
@@ -62,4 +63,14 @@ function parseJson(text: string, what: string): unknown {
     const message = cause instanceof Error ? cause.message : String(cause)
     throw new Error(`skeleton_maker: ${what} is not valid JSON (${message}). Pass the "filePath" returned by humantoai_generate.`)
   }
+}
+
+/**
+ * The application folder a stage file lives in: for "<app>/<stage>/<uuid>.json" that is "<app>".
+ * undefined when the path doesn't have that shape (e.g. the input was passed by value).
+ */
+export function appDirFromSource(source: string | undefined, stage: string): string | undefined {
+  if (!source) return undefined
+  const stageDir = dirname(source)
+  return basename(stageDir) === stage ? dirname(stageDir) : undefined
 }
