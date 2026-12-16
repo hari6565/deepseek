@@ -139,7 +139,8 @@ export function apply(ctx: Context, config: Config) {
       + 'components it needs, picked from the harness\'s 46 controls and returned as '
       + '{ nodeId:"root", nodeType:"root", nodeName:"root", children:{ <group>: { nodeId, nodeType:"group", nodeName, '
       + '[nodeGroupType], mapper:[], events:{}, children:[ { nodeId, nodeType, nodeLabel, nodeName, mapper:[], events:{} }, ... ] } } }. '
-      + 'Pass this result as-is to skeleton_maker_generate (parameter "screen"). '
+      + 'The result is saved to a file and its "filePath" is returned: pass THAT PATH as "filePath" to '
+      + 'skeleton_maker_generate (never paste the JSON). '
       + 'Pass the user\'s request as-is; do NOT list fields yourself -- this tool decides the components.',
     parameters: {
       prompt: {
@@ -154,7 +155,18 @@ export function apply(ctx: Context, config: Config) {
     },
     output: {
       schema: { type: 'json' },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+      // The result is saved to a file that the next tool reads; show the path and a summary, not the JSON.
+      render: (_args, value) => {
+        const v = value as { filePath?: string, children?: Record<string, { children?: unknown[] }> }
+        const groups = Object.entries(v.children ?? {})
+        const controls = groups.reduce((n, [, g]) => n + (g.children?.length ?? 0), 0)
+        return [{
+          type: 'text',
+          text: `humantoai result saved to ${String(v.filePath)} (${String(groups.length)} groups, ${String(controls)} controls: `
+            + `${groups.map(([k, g]) => `${k}=${String(g.children?.length ?? 0)}`).join(', ')}).\n\n`
+            + `Next: call skeleton_maker_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the JSON).`,
+        }]
+      },
     },
     async execute(args, exec) {
       const targetModel = args.model ?? config.model
@@ -184,17 +196,13 @@ export function apply(ctx: Context, config: Config) {
           }
           if (result.screen) {
             const screen = enrichScreen(result.screen)
-            // Keep each response in <tempDir>/humantoai/<runId>.json (skeleton_maker and uf_body_new reuse the same runId). A failed save must not fail the tool.
-            try {
-              const dir = join(config.tempDir, 'humantoai')
-              mkdirSync(dir, { recursive: true })
-              const filePath = join(dir, `${runIdOf(screen)}.json`)
-              writeFileSync(filePath, JSON.stringify(screen, null, 2))
-              console.log(`[humantoai] response saved to ${filePath}`)
-            } catch (cause) {
-              console.warn(`[humantoai] could not save the response: ${cause instanceof Error ? cause.message : String(cause)}`)
-            }
-            return screen
+            // The next tool reads this file, so the save must succeed. The file holds the pure
+            // result; the returned object adds only its "filePath".
+            const dir = join(config.tempDir, 'humantoai')
+            mkdirSync(dir, { recursive: true })
+            const filePath = join(dir, `${runIdOf(screen)}.json`)
+            writeFileSync(filePath, JSON.stringify(screen, null, 2))
+            return { ...screen, filePath }
           }
           if (round === maxRounds) {
             throw new Error(
