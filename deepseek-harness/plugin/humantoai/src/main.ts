@@ -1,9 +1,12 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { normalizeScreen } from './catalog.ts'
 import type { Result } from './catalog.ts'
 import { SYSTEM_PROMPT } from './system-prompt.ts'
+import { enrichScreen, runIdOf } from './enrich.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -25,6 +28,8 @@ export interface Config {
   maxAttempts: number
   /** How many times to feed validation errors back to the model for a corrected answer. */
   maxRepairAttempts: number
+  /** Base folder for saved responses; this plugin writes into its own "humantoai" subfolder. */
+  tempDir: string
 }
 
 export const Config: Schema<Config> = Schema.object({
@@ -37,6 +42,7 @@ export const Config: Schema<Config> = Schema.object({
   maxTokens: Schema.number().default(4096),
   maxAttempts: Schema.number().default(3),
   maxRepairAttempts: Schema.number().default(2),
+  tempDir: Schema.string().default('D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_'),
 })
 
 // --- model output parsing ---------------------------------------------------
@@ -131,7 +137,9 @@ export function apply(ctx: Context, config: Config) {
     description:
       'Turn a SHORT human request for a screen (e.g. "User registration Form", "User Dashboard Screen") into the '
       + 'components it needs, picked from the harness\'s 46 controls and returned as '
-      + '{ type:"root", name:"root", children:{ <group>: { type:"group", name, children:["Field_name as a <type> type", ...] } } }. '
+      + '{ nodeId:"root", nodeType:"root", nodeName:"root", children:{ <group>: { nodeId, nodeType:"group", nodeName, '
+      + '[nodeGroupType], mapper:[], events:{}, children:[ { nodeId, nodeType, nodeLabel, nodeName, mapper:[], events:{} }, ... ] } } }. '
+      + 'Pass this result as-is to skeleton_maker_generate (parameter "screen"). '
       + 'Pass the user\'s request as-is; do NOT list fields yourself -- this tool decides the components.',
     parameters: {
       prompt: {
@@ -174,7 +182,20 @@ export function apply(ctx: Context, config: Config) {
             const message = cause instanceof Error ? cause.message : String(cause)
             result = { errors: [`the reply was not valid JSON (${message}).`], warnings: [], repairs: [] }
           }
-          if (result.screen) return result.screen
+          if (result.screen) {
+            const screen = enrichScreen(result.screen)
+            // Keep each response in <tempDir>/humantoai/<runId>.json (skeleton_maker and uf_body_new reuse the same runId). A failed save must not fail the tool.
+            try {
+              const dir = join(config.tempDir, 'humantoai')
+              mkdirSync(dir, { recursive: true })
+              const filePath = join(dir, `${runIdOf(screen)}.json`)
+              writeFileSync(filePath, JSON.stringify(screen, null, 2))
+              console.log(`[humantoai] response saved to ${filePath}`)
+            } catch (cause) {
+              console.warn(`[humantoai] could not save the response: ${cause instanceof Error ? cause.message : String(cause)}`)
+            }
+            return screen
+          }
           if (round === maxRounds) {
             throw new Error(
               `humantoai: the model's answer still failed validation after ${String(round)} attempt(s):\n- `

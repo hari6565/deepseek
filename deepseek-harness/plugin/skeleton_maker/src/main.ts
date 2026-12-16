@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Context } from '@deepseek-ai/cordis'
@@ -13,12 +13,25 @@ export const inject = ['tools']
 // No model call: the humantoai result already names every control, and the node tree
 // (ids, parents, labels, grid) is computed from it.
 export interface Config {
-  /** Where each generated node tree is written, so the next tool can be handed just the path. */
+  /** Base folder; node trees are written into its "skeleton_maker" subfolder so the next tool can be handed just the path. */
   tempDir: string
 }
 export const Config: Schema<Config> = Schema.object({
   tempDir: Schema.string().default("D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_"),
 })
+
+/**
+ * One id for a whole run (humantoai -> skeleton_maker -> uf_body_new): a UUID derived from the
+ * node ids in the humantoai result, so every plugin names its saved file the same way without
+ * passing anything extra. Same result in = same id out; humantoai and skeleton_maker both compute it.
+ */
+export function runIdFromNodeIds(ids: string[]): string {
+  const bytes = createHash('sha1').update(ids.join('|')).digest().subarray(0, 16)
+  bytes[6] = (bytes[6] & 0x0f) | 0x50
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const h = bytes.toString('hex')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
 
 export function apply(ctx: Context, config: Config) {
   ctx.tools.register(defineTool({
@@ -34,7 +47,9 @@ export function apply(ctx: Context, config: Config) {
         type: 'json',
         required: true,
         description: 'The humantoai_generate result, passed as-is: '
-          + '{ "type":"root", "name":"root", "children": { "<group>": { "type":"group", "name":"<group>", "children":["Email as a textinput type", ...] } } }.',
+          + '{ "nodeId":"root", "nodeType":"root", "nodeName":"root", "children": { "<group>": { "nodeId", "nodeType":"group", "nodeName", '
+          + '"children":[ { "nodeId", "nodeType", "nodeLabel", "nodeName", "mapper":[], "events":{} }, ... ] } } }. '
+          + 'The older form with "Email as a textinput type" strings is still accepted.',
       },
     },
     output: {
@@ -52,9 +67,15 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     execute(args) {
-      const result = buildNodeTree(parseInput(args.screen as unknown))
-      mkdirSync(config.tempDir, { recursive: true })
-      const filePath = join(config.tempDir, `${randomUUID()}.nodetree.json`)
+      const screen = parseInput(args.screen as unknown)
+      const result = buildNodeTree(screen)
+      // Same run id as humantoai's file for this screen (derived from its node ids); a fresh one if the
+      // input is the older string form without ids.
+      const ids = screen.groups.flatMap(g => [g.id, ...g.items.map(it => it.id)])
+      const runId = ids.every((id): id is string => typeof id === 'string') ? runIdFromNodeIds(ids) : randomUUID()
+      const dir = join(config.tempDir, 'skeleton_maker')
+      mkdirSync(dir, { recursive: true })
+      const filePath = join(dir, `${runId}.json`)
       writeFileSync(filePath, JSON.stringify(result, null, 2))
       return { ...result, filePath }
     },

@@ -6,7 +6,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
-import { resolveNodeTreeInput } from './resolve-input.ts'
+import { resolveNodeTreeInput, runIdFromInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
 import { buildNds } from './builders/nds.builder.ts'
@@ -22,6 +22,7 @@ export interface Config {
   afkClientCode: string
   afkCategoryCode: string
   afkGroupCode: string
+  /** Base folder; bundles are written into its "uf_body_new" subfolder. */
   tempDir: string;
 }
 
@@ -151,8 +152,10 @@ export function apply(ctx: Context, config: Config) {
       // multiple screens generated in a row don't clobber each other, and
       // a caller such as uf_preview_generate can be handed just this path
       // instead of re-emitting the whole (often large) JSON blob as an argument.
-      mkdirSync(config.tempDir, { recursive: true });
-      const filePath = join(config.tempDir, `${randomUUID()}.json`);
+      const outDir = join(config.tempDir, 'uf_body_new');
+      mkdirSync(outDir, { recursive: true });
+      // Same name as the skeleton_maker file this was built from; a fresh uuid if the tree was passed by value.
+      const filePath = join(outDir, `${runIdFromInput(args.filePath, args.nodeTree, args.nodedata) ?? randomUUID()}.json`);
       
       writeFileSync(filePath, JSON.stringify(response, null, 2));
 
