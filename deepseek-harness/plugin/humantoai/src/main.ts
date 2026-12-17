@@ -7,6 +7,8 @@ import { normalizeScreen } from './catalog.ts'
 import type { Result } from './catalog.ts'
 import { SYSTEM_PROMPT } from './system-prompt.ts'
 import { appSlug, enrichScreen, runIdOf } from './enrich.ts'
+import { addModePrompt, extractPlacements, findLatestHumantoaiFile, loadExisting, mergeAdditions } from './add.ts'
+import type { Existing, Placement } from './add.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -131,17 +133,117 @@ async function complete(config: Config, model: string, messages: ChatMessage[], 
 
 // --- plugin -----------------------------------------------------------------
 
+interface GenerateArgs { prompt: string, model?: string, filePath?: string, application?: string }
+interface ExecCtx { signal: AbortSignal }
+
+/** Render shared by both tools: show the path and a summary, never the JSON (the next tool reads the file). */
+function renderResult(_args: unknown, value: unknown) {
+  const v = value as {
+    filePath?: string
+    addedGroups?: string[]
+    extendedGroups?: Record<string, string[]>
+    children?: Record<string, { children?: unknown[] }>
+  }
+  const groups = Object.entries(v.children ?? {})
+  const controls = groups.reduce((n, [, g]) => n + (g.children?.length ?? 0), 0)
+  const notes: string[] = []
+  for (const [k, labels] of Object.entries(v.extendedGroups ?? {})) notes.push(`Added ${labels.map(l => `"${l}"`).join(', ')} to the existing group "${k}".`)
+  if (v.addedGroups?.length) notes.push(`Added new group(s): ${v.addedGroups.join(', ')}.`)
+  if (notes.length) notes.push('Everything else is unchanged (same nodeIds, types and names).')
+  return [{
+    type: 'text' as const,
+    text: `${notes.length ? `${notes.join(' ')}\n` : ''}humantoai result saved to ${String(v.filePath)} (${String(groups.length)} groups, ${String(controls)} controls: `
+      + `${groups.map(([k, g]) => `${k}=${String(g.children?.length ?? 0)}`).join(', ')}).\n\n`
+      + `Next: call skeleton_maker_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the JSON).`,
+  }]
+}
+
 export function apply(ctx: Context, config: Config) {
+  /** One model round-trip loop. `existing` set = ADD MODE (merge into that application), else a brand-new screen. */
+  async function generate(args: GenerateArgs, exec: ExecCtx, existing?: Existing) {
+    const targetModel = args.model ?? config.model
+
+    const controller = new AbortController()
+    const onAbort = () => controller.abort(exec.signal.reason)
+    exec.signal.addEventListener('abort', onAbort)
+    const timer = setTimeout(
+      () => controller.abort(new Error(`humantoai: generation timed out after ${String(config.timeoutMs)}ms`)),
+      config.timeoutMs,
+    )
+
+    try {
+      const conversation: ChatMessage[] = [
+        { role: 'system', content: config.systemPrompt },
+        {
+          role: 'user',
+          content: existing
+            ? addModePrompt(existing.screen, args.prompt)
+            : `Request: ${args.prompt}\n\nRespond with the JSON object only.`,
+        },
+      ]
+      const maxRounds = Math.max(0, Math.floor(config.maxRepairAttempts)) + 1
+      for (let round = 1; round <= maxRounds; round++) {
+        const raw = await complete(config, "openrouter/free", conversation, controller.signal)
+        let result: Result
+        let placements: Record<string, Placement> = {}
+        try {
+          const parsed: unknown = JSON.parse(extractJsonObject(raw))
+          if (existing) placements = extractPlacements(parsed)
+          result = normalizeScreen(parsed)
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          result = { errors: [`the reply was not valid JSON (${message}).`], warnings: [], repairs: [] }
+        }
+        if (result.screen) {
+          const enriched = enrichScreen(result.screen)
+          // Add mode: existing nodes are never altered; new controls go into the named group or a new group.
+          const merged = existing ? mergeAdditions(existing.screen, enriched, placements) : undefined
+          const screen = merged?.screen ?? enriched
+          // The next tool reads this file, so the save must succeed. The file holds the pure result; the
+          // returned object adds only its "filePath" (and what was added, in add mode). Add mode saves next
+          // to the original, in the same application folder; the original file stays.
+          const appDir = existing?.appDir ?? join(config.tempDir, appSlug(args.application ?? args.prompt))
+          const dir = join(appDir, 'humantoai')
+          mkdirSync(dir, { recursive: true })
+          const filePath = join(dir, `${runIdOf(screen)}.json`)
+          writeFileSync(filePath, JSON.stringify(screen, null, 2))
+          return merged
+            ? { ...screen, filePath, addedGroups: merged.addedKeys, extendedGroups: merged.extended }
+            : { ...screen, filePath }
+        }
+        if (round === maxRounds) {
+          throw new Error(
+            `humantoai: the model's answer still failed validation after ${String(round)} attempt(s):\n- `
+            + `${result.errors.slice(0, 20).join('\n- ')}\nLast raw output: ${raw.slice(0, 1500)}`,
+          )
+        }
+        conversation.push(
+          { role: 'assistant', content: raw },
+          {
+            role: 'user',
+            content: `That answer has problems:\n- ${result.errors.slice(0, 20).join('\n- ')}\n\n`
+              + 'Reply again with the COMPLETE corrected JSON object only.',
+          },
+        )
+      }
+      throw new Error('humantoai: unreachable') // loop always returns or throws
+    } finally {
+      clearTimeout(timer)
+      exec.signal.removeEventListener('abort', onAbort)
+    }
+  }
+
   ctx.tools.register(defineTool({
     name: 'humantoai_generate',
     description:
-      'Turn a SHORT human request for a screen (e.g. "User registration Form", "User Dashboard Screen") into the '
+      'Turn a SHORT human request for a NEW screen (e.g. "User registration Form", "User Dashboard Screen") into the '
       + 'components it needs, picked from the harness\'s 46 controls and returned as '
       + '{ nodeId:"root", nodeType:"root", nodeName:"root", children:{ <group>: { nodeId, nodeType:"group", nodeName, '
       + '[nodeGroupType], mapper:[], events:{}, children:[ { nodeId, nodeType, nodeLabel, nodeName, mapper:[], events:{} }, ... ] } } }. '
       + 'The result is saved to a file and its "filePath" is returned: pass THAT PATH as "filePath" to '
       + 'skeleton_maker_generate (never paste the JSON). '
-      + 'Pass the user\'s request as-is; do NOT list fields yourself -- this tool decides the components.',
+      + 'Pass the user\'s request as-is; do NOT list fields yourself -- this tool decides the components. '
+      + 'To ADD components to a screen that was already generated (e.g. "add a back button"), use humantoai_add instead.',
     parameters: {
       prompt: {
         type: 'string',
@@ -153,77 +255,40 @@ export function apply(ctx: Context, config: Config) {
         description: 'Optional model name override. Defaults to the plugin\'s configured model.',
       },
     },
-    output: {
-      schema: { type: 'json' },
-      // The result is saved to a file that the next tool reads; show the path and a summary, not the JSON.
-      render: (_args, value) => {
-        const v = value as { filePath?: string, children?: Record<string, { children?: unknown[] }> }
-        const groups = Object.entries(v.children ?? {})
-        const controls = groups.reduce((n, [, g]) => n + (g.children?.length ?? 0), 0)
-        return [{
-          type: 'text',
-          text: `humantoai result saved to ${String(v.filePath)} (${String(groups.length)} groups, ${String(controls)} controls: `
-            + `${groups.map(([k, g]) => `${k}=${String(g.children?.length ?? 0)}`).join(', ')}).\n\n`
-            + `Next: call skeleton_maker_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the JSON).`,
-        }]
+    output: { schema: { type: 'json' }, render: renderResult },
+    execute: (args, exec) => generate(args, exec),
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'humantoai_add',
+    description:
+      'ADD component(s) to the application the user is ALREADY working on (the one just generated), e.g. "add a back button near '
+      + 'the Cancel Settlement button" or "add a button and a textinput". Pass the user\'s request as-is in "prompt"; the tool finds '
+      + 'the application itself (the most recently generated one, or the one named in "application"), asks for ONLY the components '
+      + 'named, and puts them where the user said (next to the named component) or in a new group. Every existing group, component and '
+      + 'its nodeId/nodeType/nodeName stays unchanged. The result is saved as a new file in the same application folder and its '
+      + '"filePath" is returned: then run skeleton_maker_generate -> uf_body_new_generate -> uf_preview_new_generate, passing only '
+      + 'file paths (never paste JSON).',
+    parameters: {
+      prompt: {
+        type: 'string',
+        required: true,
+        description: 'What to add, exactly as the user said it, e.g. "add back button near Cancel Settlement".',
+      },
+      application: {
+        type: 'string',
+        description: 'Optional name of the application to change (e.g. "Real time gross settlement application"). Omit to use the one just generated.',
+      },
+      filePath: {
+        type: 'string',
+        description: 'Optional exact humantoai file to start from. Normally omitted.',
+      },
+      model: {
+        type: 'string',
+        description: 'Optional model name override. Defaults to the plugin\'s configured model.',
       },
     },
-    async execute(args, exec) {
-      const targetModel = args.model ?? config.model
-
-      const controller = new AbortController()
-      const onAbort = () => controller.abort(exec.signal.reason)
-      exec.signal.addEventListener('abort', onAbort)
-      const timer = setTimeout(
-        () => controller.abort(new Error(`humantoai: generation timed out after ${String(config.timeoutMs)}ms`)),
-        config.timeoutMs,
-      )
-
-      try {
-        const conversation: ChatMessage[] = [
-          { role: 'system', content: config.systemPrompt },
-          { role: 'user', content: `Request: ${args.prompt}\n\nRespond with the JSON object only.` },
-        ]
-        const maxRounds = Math.max(0, Math.floor(config.maxRepairAttempts)) + 1
-        for (let round = 1; round <= maxRounds; round++) {
-          const raw = await complete(config, "openrouter/free", conversation, controller.signal)
-          let result: Result
-          try {
-            result = normalizeScreen(JSON.parse(extractJsonObject(raw)))
-          } catch (cause) {
-            const message = cause instanceof Error ? cause.message : String(cause)
-            result = { errors: [`the reply was not valid JSON (${message}).`], warnings: [], repairs: [] }
-          }
-          if (result.screen) {
-            const screen = enrichScreen(result.screen)
-            // The next tool reads this file, so the save must succeed. The file holds the pure
-            // result; the returned object adds only its "filePath".
-            const dir = join(config.tempDir, appSlug(args.prompt), 'humantoai')
-            mkdirSync(dir, { recursive: true })
-            const filePath = join(dir, `${runIdOf(screen)}.json`)
-            writeFileSync(filePath, JSON.stringify(screen, null, 2))
-            return { ...screen, filePath }
-          }
-          if (round === maxRounds) {
-            throw new Error(
-              `humantoai: the model's answer still failed validation after ${String(round)} attempt(s):\n- `
-              + `${result.errors.slice(0, 20).join('\n- ')}\nLast raw output: ${raw.slice(0, 1500)}`,
-            )
-          }
-          conversation.push(
-            { role: 'assistant', content: raw },
-            {
-              role: 'user',
-              content: `That answer has problems:\n- ${result.errors.slice(0, 20).join('\n- ')}\n\n`
-                + 'Reply again with the COMPLETE corrected JSON object only.',
-            },
-          )
-        }
-        throw new Error('humantoai: unreachable') // loop always returns or throws
-      } finally {
-        clearTimeout(timer)
-        exec.signal.removeEventListener('abort', onAbort)
-      }
-    },
+    output: { schema: { type: 'json' }, render: renderResult },
+    execute: (args, exec) => generate(args, exec, loadExisting(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application))),
   }))
 }
