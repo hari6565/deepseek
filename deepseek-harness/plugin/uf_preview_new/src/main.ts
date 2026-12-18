@@ -72,14 +72,16 @@ async function resolveNodedata(input: unknown): Promise<{ value: unknown; source
 const RUN_ID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i;
 
 /**
- * For the uf_body_new file "<app>/uf_body_new/<uuid>.json" returns where this run's preview
- * response goes: "<app>/uf_preview_new/<uuid>.json" (same application folder, same uuid).
+ * For the skeleton file "<app>/skeleton_maker/<uuid>.json" (or an older "<app>/uf_body_new/<uuid>.json")
+ * returns where this run's preview response goes: "<app>/uf_preview_new/<uuid>.json" (same application folder, same uuid).
  * Without such a path (data passed by value) it falls back to "<tempDir>/untitled/uf_preview_new/<new uuid>.json".
  */
 function previewSavePath(tempDir: string, source: string | undefined): string {
   const stageDir = source ? path.dirname(source) : undefined;
   const appDir =
-    stageDir && path.basename(stageDir) === "uf_body_new" ? path.dirname(stageDir) : path.join(tempDir, "untitled");
+    stageDir && ["skeleton_maker", "uf_body_new"].includes(path.basename(stageDir))
+      ? path.dirname(stageDir)
+      : path.join(tempDir, "untitled");
   const runId = (source && RUN_ID_FILE.exec(path.basename(source))?.[1]?.toLowerCase()) || uuid();
   return path.join(appDir, "uf_preview_new", `${runId}.json`);
 }
@@ -253,21 +255,48 @@ export function apply(ctx: Context, config: Config) {
     });
   }
 
+  type BodyRunner = (exec: { callId: string, name: string, arguments: unknown, signal: AbortSignal }) => Promise<{ isError: boolean, value?: unknown, error?: unknown, content: Array<{ text?: string }> }>
+  const runTool = (ctx as unknown as { tools: { execute: BodyRunner } }).tools.execute.bind((ctx as unknown as { tools: object }).tools);
+
+  /** nodedata -> the NDP/NDS/NDU/UFS/UO bundle. A bundle passes through (minus bookkeeping); a node tree goes through uf_body_new_generate. */
+  async function ensureBundle(value: unknown, source: string | undefined, signal: AbortSignal): Promise<unknown> {
+    const obj = value && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+    if (obj && "NDP" in obj) {
+      const { filePath: _f, reused: _r, ...bundle } = obj;
+      return bundle;
+    }
+    const isTree = Array.isArray(value) || (obj !== undefined && ("nodeTree" in obj || "nodeId" in obj));
+    if (!isTree) return value;
+    const result = await runTool({
+      callId: `uf_preview_new-${uuid()}`,
+      name: "uf_body_new_generate",
+      arguments: source ? { filePath: source } : { nodeTree: value },
+      signal,
+    });
+    if (result.isError || !result.value || typeof result.value !== "object") {
+      const detail = result.error instanceof Error ? result.error.message : String(result.error ?? result.content.map(c => c.text ?? "").join(" "));
+      throw new Error(`uf_preview_new: could not derive the body bundle from the node tree (uf_body_new_generate): ${detail}`);
+    }
+    const { filePath: _f, ...bundle } = result.value as Record<string, unknown>;
+    return bundle;
+  }
+
   ctx.tools.register(
     defineTool({
       name: "uf_preview_new_generate",
       description:
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
-        "service, from the file uf_body_new_generate saved (pass its \"filePath\" as \"nodedata\"), and push it into the running preview app " +
+        "service, from the screen's skeleton_maker file (pass the \"filePath\" of skeleton_maker_generate / skeleton_maker_edit as \"nodedata\"; the body bundle is derived here), and push it into the running preview app. " +
+        "Its single file per application (<app>/uf_preview_new/<uuid>.json) holds { code, uf_body_response, previewUrl }, overwritten on every run, " +
         `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
       parameters: {
         nodedata: {
           type: "json",
           required: true,
           description:
-            "PREFERRED: the \"filePath\" string returned by uf_body_new_generate -- this tool reads the JSON " +
-            "from that file, so never paste the bundle. (The full { NDP, NDS, NDU, UFS, UO } result is " +
-            "also accepted.)",
+            "PREFERRED: the \"filePath\" string returned by skeleton_maker_generate / skeleton_maker_edit / uf_body_new_generate " +
+            "(a skeleton_maker file path) -- this tool reads it and derives the body bundle itself, so never paste JSON. " +
+            "(A full { NDP, NDS, NDU, UFS, UO } bundle or a node tree is also accepted.)",
         },
         key: {
           type: "string",
@@ -317,6 +346,7 @@ export function apply(ctx: Context, config: Config) {
 
         let responseData: unknown;
         let source: string | undefined;
+        let bodyResponse: unknown;
         try {
           try {
             // Resolve nodedata: accepts the full object directly, a JSON
@@ -324,8 +354,11 @@ export function apply(ctx: Context, config: Config) {
             // uf_body_new_generate returns, so a caller can hand this tool
             // just that path instead of re-emitting the whole JSON blob.
             const resolved = await resolveNodedata(args.nodedata);
-            const resolvedNodedata = resolved.value;
             source = resolved.source;
+            // A skeleton_maker file (or a bare node tree) holds the tree, not the bundle: derive the bundle
+            // with uf_body_new_generate. Nothing is written for it; it is stored in this tool's own file.
+            const resolvedNodedata = await ensureBundle(resolved.value, source, exec.signal);
+            bodyResponse = resolvedNodedata;
             const response = await axios.post(
               config.codeGenUrl,
               {
@@ -381,7 +414,7 @@ export function apply(ctx: Context, config: Config) {
           try {
             const filePath = previewSavePath(config.tempDir, source);
             mkdirSync(path.dirname(filePath), { recursive: true });
-            writeFileSync(filePath, JSON.stringify({ code, ...(previewUrl ? { previewUrl } : {}) }, null, 2));
+            writeFileSync(filePath, JSON.stringify({ code, uf_body_response: bodyResponse, ...(previewUrl ? { previewUrl } : {}) }, null, 2));
             return filePath;
           } catch (cause) {
             console.warn(`[uf_preview_new] could not save the response: ${cause instanceof Error ? cause.message : String(cause)}`);

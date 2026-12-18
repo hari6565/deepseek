@@ -1,23 +1,52 @@
 import { createHash, randomUUID } from "node:crypto"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { buildNodeTree } from './build.ts'
+import type { LayoutPlan } from './build.ts'
+import { requestLayout } from './layout-ai.ts'
+import { editSkeleton, findLatestSkeletonFile, loadSkeleton } from './edit.ts'
 import { parseInput } from './input.ts'
 import { appDirFromSource, loadScreen } from './resolve-input.ts'
 
 export const name = 'skeleton_maker'
 export const inject = ['tools']
 
-// No model call: the humantoai result already names every control, and the node tree
-// (ids, parents, labels, grid) is computed from it.
+// The humantoai result already names every control, so ids, parents, labels and nesting are computed
+// from it. WHERE the controls sit on the 24-column grid is decided by a layout model (the only thing
+// it does); without a configured model, or if it fails, the built-in rule layout is used and the
+// result says so.
 export interface Config {
+  /** Layout model: base URL of an OpenAI-compatible API. Leave empty to use the rule layout only. */
+  apiUrl: string
+  /** Bearer token for the layout model; a live credential, never hardcoded. */
+  apiKey: string
+  /** Layout model name as your provider names it. */
+  model: string
+  temperature: number
+  /** Per model attempt. */
+  timeoutMs: number
+  maxTokens: number
+  maxAttempts: number
+  /** How many times to feed layout mistakes back to the model for a corrected answer. */
+  maxRepairAttempts: number
+  /** false = skip the layout model and always use the rule layout. */
+  useAi: boolean
   /** Base folder. Output goes to <application>/skeleton_maker/, the application folder being the one the humantoai file is in. */
   tempDir: string
 }
 export const Config: Schema<Config> = Schema.object({
+  apiUrl: Schema.string().default(''),
+  apiKey: Schema.string().default(''),
+  model: Schema.string().default(''),
+  temperature: Schema.number().default(0),
+  timeoutMs: Schema.number().default(90_000),
+  maxTokens: Schema.number().default(4096),
+  maxAttempts: Schema.number().default(3),
+  maxRepairAttempts: Schema.number().default(2),
+  useAi: Schema.boolean().default(true),
   tempDir: Schema.string().default("D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_"),
 })
 
@@ -40,14 +69,20 @@ export function apply(ctx: Context, config: Config) {
     description:
       'Read the file humantoai_generate saved (pass its "filePath") and convert it into a '
       + 'full UI node tree { nodeTree: [ <Canvas root> ] } in the same format uf_skeleton_new_generate returns: '
-      + 'real nodeIds/nodeParents, labels, nesting and grid placement. Pure transformation, no model call. '
-      + 'The tree is written to a file and its "filePath" is returned: pass THAT PATH as "filePath" to '
-      + 'uf_body_new_generate. Pass file paths between tools, never the JSON itself (re-typed JSON gets cut off).',
+      + 'real nodeIds/nodeParents, labels, nesting and grid placement. A layout model arranges the controls on the grid '
+      + '(that is all it does; ids, names and types come straight from the humantoai file). '
+      + 'The tree is written to a file and its "filePath" is returned: pass THAT PATH to '
+      + 'uf_preview_new_generate as "nodedata" (it derives the body bundle itself). If this application\'s skeleton already exists it is '
+      + 'reused, not rebuilt. Pass file paths between tools, never the JSON itself (re-typed JSON gets cut off).',
     parameters: {
       filePath: {
         type: 'string',
         description: 'PREFERRED. The "filePath" returned by humantoai_generate: the humantoai JSON is read from that file. '
           + 'Pass exactly that path string.',
+      },
+      regenerate: {
+        type: 'boolean',
+        description: 'Only when the user asks to rebuild the layout. Default false: if this application\'s skeleton file already exists it is reused as it is.',
       },
       screen: {
         type: 'json',
@@ -62,30 +97,130 @@ export function apply(ctx: Context, config: Config) {
       // Summary only: the full tree is in the result value and in the file. Printing it here
       // invites the caller to copy it by hand into the next tool, which is what breaks.
       render: (_args, value) => {
-        const v = value as { nodeTree?: Array<{ children?: unknown[] }>, filePath?: string }
+        const v = value as { nodeTree?: Array<{ children?: unknown[] }>, filePath?: string, reused?: boolean, layout?: { source: string, note?: string } }
         const groups = v.nodeTree?.[0]?.children?.length ?? 0
+        const layout = v.reused
+          ? 'The skeleton for this application already exists, so its saved file is reused (no layout model call, no new file). Pass regenerate=true to rebuild it.\n'
+          : v.layout ? `Layout: ${v.layout.source}${v.layout.note ? ` (${v.layout.note})` : ''}.\n` : ''
         return [{
           type: 'text',
-          text: `skeleton_maker output written to ${String(v.filePath)} (${String(groups)} top-level groups).\n\n`
-            + `Next: call uf_body_new_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
+          text: `skeleton_maker output written to ${String(v.filePath)} (${String(groups)} top-level groups).\n${layout}\n`
+            + `Next: call uf_preview_new_generate with nodedata = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
         }]
       },
     },
-    execute(args) {
+    async execute(args, exec) {
       // Payload = the humantoai file (or the result by value). The output file reuses the input
       // file's uuid so humantoai/<uuid>.json -> skeleton_maker/<uuid>.json -> uf_body_new/<uuid>.json.
       const loaded = loadScreen(args.filePath, args.screen)
       const screen = parseInput(loaded.screen)
-      const result = buildNodeTree(screen)
       const ids = screen.groups.flatMap(g => [g.id, ...g.items.map(it => it.id)])
       const runId = loaded.runId
         ?? (ids.every((id): id is string => typeof id === 'string') ? runIdFromNodeIds(ids) : randomUUID())
       // Same application folder as the humantoai file this was read from.
       const dir = join(appDirFromSource(loaded.source, 'humantoai') ?? join(config.tempDir, 'untitled'), 'skeleton_maker')
-      mkdirSync(dir, { recursive: true })
       const filePath = join(dir, `${runId}.json`)
+      // One file per application: if this run's skeleton already exists, work with it instead of rebuilding.
+      const sourceFile = typeof loaded.source === 'string' ? loaded.source : undefined
+      const upToDate = existsSync(filePath)
+        && (sourceFile === undefined || !existsSync(sourceFile) || statSync(filePath).mtimeMs >= statSync(sourceFile).mtimeMs)
+      if (!args.regenerate && upToDate) {
+        try {
+          const saved = JSON.parse(readFileSync(filePath, 'utf8')) as { nodeTree?: unknown }
+          if (Array.isArray(saved.nodeTree) && saved.nodeTree.length === 1) {
+            return { nodeTree: saved.nodeTree, filePath, reused: true, layout: { source: 'existing file' } }
+          }
+        } catch { /* unreadable: rebuild below and replace it */ }
+      }
+      // Arrangement: the layout model when configured; otherwise (or for any group it gets wrong) the rule layout.
+      let plan: LayoutPlan = {}
+      let layout: { source: 'ai' | 'ai+rules' | 'rules', model?: string, note?: string }
+      const aiReady = config.useAi && config.apiUrl.trim() !== '' && config.model.trim() !== ''
+        && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')
+      if (!aiReady) {
+        layout = { source: 'rules', note: config.useAi ? 'no layout model configured: set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml' : 'useAi is off' }
+      } else {
+        try {
+          const outcome = await requestLayout(config, screen, exec.signal)
+          plan = outcome.plan
+          layout = outcome.ruleGroups.length === 0
+            ? { source: 'ai', model: config.model }
+            : {
+                source: outcome.aiGroups.length ? 'ai+rules' : 'rules',
+                model: config.model,
+                note: `rule layout used for: ${outcome.ruleGroups.map(r => `${r.group} (${r.reason})`).join('; ')}`,
+              }
+        } catch (cause) {
+          if (exec.signal.aborted) throw cause
+          layout = { source: 'rules', model: config.model, note: `layout model failed: ${cause instanceof Error ? cause.message : String(cause)}` }
+        }
+      }
+      const result = buildNodeTree(screen, plan)
+      mkdirSync(dir, { recursive: true })
       writeFileSync(filePath, JSON.stringify(result, null, 2))
-      return { ...result, filePath }
+      return { ...result, filePath, layout }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'skeleton_maker_edit',
+    description:
+      'EDIT the layout of a screen that is ALREADY BUILT, from a plain-language instruction, e.g. "edit the Receipt Upload width '
+      + 'little bit small", "make the Submit button wider", "center the Bank Name field". Pass the user\'s words as-is in "prompt". '
+      + 'The tool finds the screen itself (the most recently built one, or the one named in "application"), asks the layout model '
+      + 'only for new grid columns/rows of the component(s) named, and writes them into the application\'s skeleton file '
+      + '(no extra file is created). Nothing else changes: ids, names, types, labels, mapper and events are kept. '
+      + 'Then run uf_preview_new_generate with the returned "filePath" as "nodedata" (file paths only, never paste JSON).',
+    parameters: {
+      prompt: {
+        type: 'string',
+        required: true,
+        description: 'The layout change, exactly as the user said it, e.g. "edit the Receipt Upload width little bit small".',
+      },
+      application: {
+        type: 'string',
+        description: 'Optional application name (e.g. "reimbursement application"). Omit to edit the one built most recently.',
+      },
+      filePath: {
+        type: 'string',
+        description: 'Optional exact skeleton_maker file to edit. Normally omitted.',
+      },
+    },
+    output: {
+      schema: { type: 'json' },
+      render: (_args, value) => {
+        const v = value as {
+          filePath?: string
+          summary?: string
+          edits?: Array<{ label: string, group: string, before: { columnStart: number, columnEnd: number, rows: number }, after: { columnStart: number, columnEnd: number, rows: number } }>
+        }
+        const lines = (v.edits ?? []).map((e) => {
+          const parts: string[] = []
+          if (e.before.columnStart !== e.after.columnStart || e.before.columnEnd !== e.after.columnEnd) {
+            parts.push(`columns ${String(e.before.columnStart)}-${String(e.before.columnEnd)} -> ${String(e.after.columnStart)}-${String(e.after.columnEnd)}`)
+          }
+          if (e.before.rows !== e.after.rows) parts.push(`height ${String(e.before.rows)} -> ${String(e.after.rows)} rows`)
+          return `- "${e.label}" (${e.group}): ${parts.join(', ')}`
+        })
+        return [{
+          type: 'text',
+          text: `Layout edited${v.summary ? `: ${v.summary}` : ''}\n${lines.join('\n')}\n\nSaved to ${String(v.filePath)}.\n\n`
+            + `Next: call uf_preview_new_generate with nodedata = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
+        }]
+      },
+    },
+    async execute(args, exec) {
+      const ready = config.apiUrl.trim() !== '' && config.model.trim() !== '' && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')
+      if (!ready) {
+        throw new Error('skeleton_maker_edit: needs the layout model. Set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml.')
+      }
+      const source = args.filePath ?? findLatestSkeletonFile(config.tempDir, args.application)
+      const loaded = loadSkeleton(source)
+      const outcome = await editSkeleton(config, loaded, args.prompt, exec.signal)
+      // The application keeps ONE skeleton file: the edit is written into it (same name, so later stages overwrite theirs too).
+      const filePath = loaded.source
+      writeFileSync(filePath, JSON.stringify(outcome.result, null, 2))
+      return { ...outcome.result, filePath, edits: outcome.applied, summary: outcome.summary, editedFrom: loaded.source }
     },
   }))
 }

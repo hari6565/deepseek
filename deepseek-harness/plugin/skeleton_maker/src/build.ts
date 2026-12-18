@@ -1,8 +1,9 @@
-// Deterministic ParsedScreen -> uf_skeleton_new-format { nodeTree: [ root ] }.
+// ParsedScreen -> uf_skeleton_new-format { nodeTree: [ root ] }.
 //
-// No model is involved: the humantoai result already says WHAT the controls are,
-// so ids, parents, naming and grid placement are computed from the ui-skeleton
-// spec (24-column grid, 4px rows) and the reference output in skeleton_maker.txt:
+// The humantoai result already says WHAT the controls are, so ids, parents and naming are
+// computed here. WHERE each control sits is either the built-in rule layout (packRows) or an
+// arrangement chosen by the layout model (see layout-ai.ts) and passed in as a LayoutPlan; either
+// way the exact grid coordinates are computed here from the ui-skeleton spec (24-column grid, 4px rows) and the reference output in skeleton_maker.txt:
 //   label  rows  6-14, 8 tall,  then its input 15-28, 6 rows of gap, next field...
 
 import { randomUUID } from 'node:crypto'
@@ -186,7 +187,42 @@ function cellWidth(cls: PackClass, count: number): number {
   return fixed ?? Math.floor((USABLE_COLS - CELL_GAP * (count - 1)) / count)
 }
 
-function buildFlowChildren(group: Group, parentId: string): Built {
+/** One placed control: which item of the group, and its columns (grid lines, end exclusive; valid 2..24). */
+export interface Cell { index: number, colStart: number, colEnd: number }
+/** A layout: rows from top to bottom, each a list of side-by-side cells. */
+export type Rows = Cell[][]
+/** Layout per group name; a group without an entry gets the built-in rule layout. */
+export type LayoutPlan = Record<string, Rows>
+
+/** The built-in rule layout: packs consecutive controls of the same kind into aligned rows. */
+export function packRows(group: Group): Rows {
+  const rows: Rows = []
+  const items = group.items
+  let i = 0
+  while (i < items.length) {
+    const cls = packClassOf(items[i])
+    let runEnd = i + 1
+    while (runEnd < items.length && packClassOf(items[runEnd]) === cls) runEnd++
+    let next = i
+    const sizes = rowSizes(runEnd - i, cls)
+    // One width for the whole run (from its fullest row) so every cell lines up with the ones above it.
+    const width = cellWidth(cls, Math.max(...sizes))
+    for (const size of sizes) {
+      const row: Cell[] = []
+      for (let c = 0; c < size; c++) {
+        const colStart = COL_START + c * (width + CELL_GAP)
+        row.push({ index: next, colStart, colEnd: Math.min(colStart + width, COL_END) })
+        next++
+      }
+      rows.push(row)
+    }
+    i = runEnd
+  }
+  return rows
+}
+
+/** Turns rows of cells into positioned nodes: every cell of a row starts at the row's top; rows are stacked. */
+function emitRows(group: Group, parentId: string, rows: Rows): Built {
   const children: SkeletonNode[] = []
   let cursor = TOP_PADDING
 
@@ -219,30 +255,18 @@ function buildFlowChildren(group: Group, parentId: string): Built {
     return y - top
   }
 
-  const items = group.items
-  let i = 0
-  while (i < items.length) {
-    const cls = packClassOf(items[i])
-    let runEnd = i + 1
-    while (runEnd < items.length && packClassOf(items[runEnd]) === cls) runEnd++
-
-    let next = i
-    const sizes = rowSizes(runEnd - i, cls)
-    // One width for the whole run (from its fullest row) so every cell lines up with the ones above it.
-    const width = cellWidth(cls, Math.max(...sizes))
-    for (const size of sizes) {
-      let rowHeight = 0
-      for (let c = 0; c < size; c++) {
-        const colStart = COL_START + c * (width + CELL_GAP)
-        const h = placeCell(items[next], next, cursor, colStart, Math.min(colStart + width, COL_END))
-        rowHeight = Math.max(rowHeight, h)
-        next++
-      }
-      cursor += rowHeight + FIELD_GAP
+  for (const row of rows) {
+    let rowHeight = 0
+    for (const cell of row) {
+      rowHeight = Math.max(rowHeight, placeCell(group.items[cell.index], cell.index, cursor, cell.colStart, cell.colEnd))
     }
-    i = runEnd
+    cursor += rowHeight + FIELD_GAP
   }
   return { children, height: cursor - FIELD_GAP + BOTTOM_PADDING }
+}
+
+function buildFlowChildren(group: Group, parentId: string): Built {
+  return emitRows(group, parentId, packRows(group))
 }
 
 function buildActionBar(group: Group, parentId: string): Built {
@@ -283,16 +307,19 @@ function buildTableColumns(group: Group, parentId: string): Built {
 }
 
 // --- whole screen -------------------------------------------------------------
-export function buildNodeTree(screen: ParsedScreen): NodeTreeResult {
+export function buildNodeTree(screen: ParsedScreen, plan: LayoutPlan = {}): NodeTreeResult {
   const rootChildren: SkeletonNode[] = []
   let top = 1
   for (const group of screen.groups) {
     const id = group.id ?? freshId()
+    const planned = group.kind === 'table' ? undefined : plan[group.name]
     const built = group.kind === 'table'
       ? buildTableColumns(group, id)
-      : group.kind === 'dynamicactions'
-        ? buildActionBar(group, id)
-        : buildFlowChildren(group, id)
+      : planned
+        ? emitRows(group, id, planned) // arrangement chosen by the layout model (already validated)
+        : group.kind === 'dynamicactions'
+          ? buildActionBar(group, id)
+          : buildFlowChildren(group, id)
     const end = top + built.height - 1
     rootChildren.push(make({
       id,
@@ -358,3 +385,9 @@ export function checkTree(result: NodeTreeResult): string[] {
   else visit(result.nodeTree[0], undefined)
   return problems
 }
+
+/** Rows a control occupies in the grid, including its companion label (used to describe controls to the layout model). */
+export function cellHeightOf(item: Item): number {
+  return LABELED.has(item.type) ? heightOf('label') + LABEL_GAP + heightOf(item.type) : heightOf(item.type)
+}
+export const GRID = { colStart: COL_START, colEnd: COL_END, minSpan: 2 } as const

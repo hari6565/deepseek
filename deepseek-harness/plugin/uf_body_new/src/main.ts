@@ -1,12 +1,9 @@
-import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
-import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
+import { resolveNodeTreeInput, sourcePathFromInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
 import { buildNds } from './builders/nds.builder.ts'
@@ -120,7 +117,8 @@ export function apply(ctx: Context, config: Config) {
           NDU: { type: 'json', required: true },
           UFS: { type: 'json', required: true },
           UO: { type: 'json', required: true },
-          filePath: { type: 'string', required: true },
+          // The skeleton_maker file this bundle was derived from (pass it to uf_preview_new_generate). No file is written.
+          filePath: { type: 'string' },
         },
       },
       // The bundle is large (hundreds of KB for a real screen). Dumping it into the model's
@@ -130,10 +128,12 @@ export function apply(ctx: Context, config: Config) {
         const count = (v: unknown): number => (Array.isArray(v) ? v.length : Object.keys((v ?? {}) as object).length)
         return [{
           type: 'text',
-          text: `Written to ${value.filePath}\n`
+          text: `Derived from ${String(value.filePath ?? 'the tree you passed')} (no file is written: uf_preview_new keeps this bundle in its own file).\n`
             + `NDP: ${String(count(value.NDP))} nodes, NDS: ${String(count(value.NDS))}, NDU: ${String(count(value.NDU))}, `
             + `UFS: ${String(count(value.UFS))}\n\n`
-            + `Next: call uf_preview_new_generate with nodedata = "${value.filePath}" (the path string only).`,
+            + (value.filePath
+              ? `Next: call uf_preview_new_generate with nodedata = "${value.filePath}" (the same skeleton path; it rebuilds this bundle itself).`
+              : 'Next: uf_preview_new_generate needs a skeleton_maker file path as nodedata.'),
         }]
       },
     },
@@ -146,22 +146,10 @@ export function apply(ctx: Context, config: Config) {
         nodeTree: basicNodeTreeData as InputNode[],
         artifactName: args.artifactName,
       }
-      const response = generate(body, config);
-
-      // Each call gets its own file (not one shared/overwritten path) so
-      // multiple screens generated in a row don't clobber each other, and
-      // a caller such as uf_preview_generate can be handed just this path
-      // instead of re-emitting the whole (often large) JSON blob as an argument.
-      // Same application folder and uuid as the skeleton_maker file this was built from.
+      // Nothing is saved here: the bundle goes to uf_preview_new, whose single file per application holds it.
       const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
-      const outDir = join(appDirFromSource(source, 'skeleton_maker') ?? join(config.tempDir, 'untitled'), 'uf_body_new');
-      mkdirSync(outDir, { recursive: true });
-      // Same name as the skeleton_maker file this was built from; a fresh uuid if the tree was passed by value.
-      const filePath = join(outDir, `${runIdFromPath(source) ?? randomUUID()}.json`);
-      
-      writeFileSync(filePath, JSON.stringify(response, null, 2));
-
-      return { ...response, filePath };
+      const response = generate(body, config);
+      return { ...response, ...(source ? { filePath: source } : {}) };
 
 
 
