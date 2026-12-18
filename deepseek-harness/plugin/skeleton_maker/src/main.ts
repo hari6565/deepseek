@@ -7,7 +7,10 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { buildNodeTree } from './build.ts'
 import type { LayoutPlan } from './build.ts'
 import { requestLayout } from './layout-ai.ts'
-import { editSkeleton, findLatestSkeletonFile, loadSkeleton } from './edit.ts'
+import { keepExistingLayout } from './merge.ts'
+import type { KeepReport } from './merge.ts'
+import { editSkeleton, findLatestSkeletonFile, loadSkeleton, mergeSavedEdits } from './edit.ts'
+import type { SavedEdit } from './edit.ts'
 import { parseInput } from './input.ts'
 import { appDirFromSource, loadScreen } from './resolve-input.ts'
 
@@ -71,8 +74,8 @@ export function apply(ctx: Context, config: Config) {
       + 'full UI node tree { nodeTree: [ <Canvas root> ] } in the same format uf_skeleton_new_generate returns: '
       + 'real nodeIds/nodeParents, labels, nesting and grid placement. A layout model arranges the controls on the grid '
       + '(that is all it does; ids, names and types come straight from the humantoai file). '
-      + 'The tree is written to a file and its "filePath" is returned: pass THAT PATH to '
-      + 'uf_preview_new_generate as "nodedata" (it derives the body bundle itself). If this application\'s skeleton already exists it is '
+      + 'The tree is written to a file and its "filePath" is returned: pass THAT PATH as "filePath" to '
+      + 'uf_body_new_generate. If this application\'s skeleton already exists it is '
       + 'reused, not rebuilt. Pass file paths between tools, never the JSON itself (re-typed JSON gets cut off).',
     parameters: {
       filePath: {
@@ -97,15 +100,15 @@ export function apply(ctx: Context, config: Config) {
       // Summary only: the full tree is in the result value and in the file. Printing it here
       // invites the caller to copy it by hand into the next tool, which is what breaks.
       render: (_args, value) => {
-        const v = value as { nodeTree?: Array<{ children?: unknown[] }>, filePath?: string, reused?: boolean, layout?: { source: string, note?: string } }
+        const v = value as { nodeTree?: Array<{ children?: unknown[] }>, filePath?: string, reused?: boolean, kept?: { kept: string[], relaid: string[], replayed: string[], dropped: string[], note?: string }, layout?: { source: string, note?: string } }
         const groups = v.nodeTree?.[0]?.children?.length ?? 0
         const layout = v.reused
           ? 'The skeleton for this application already exists, so its saved file is reused (no layout model call, no new file). Pass regenerate=true to rebuild it.\n'
-          : v.layout ? `Layout: ${v.layout.source}${v.layout.note ? ` (${v.layout.note})` : ''}.\n` : ''
+          : `${v.layout ? `Layout: ${v.layout.source}${v.layout.note ? ` (${v.layout.note})` : ''}.\n` : ''}${v.kept ? `Existing layout kept for ${String(v.kept.kept.length)} unchanged group(s); laid out again: ${v.kept.relaid.join(', ') || 'none'}.${v.kept.replayed.length ? ` Earlier edits re-applied: ${v.kept.replayed.join(', ')}.` : ''}${v.kept.dropped.length ? ` Could not re-apply (would overlap): ${v.kept.dropped.join(', ')}.` : ''}${v.kept.note ? ` ${v.kept.note}.` : ''}\n` : ''}`
         return [{
           type: 'text',
           text: `skeleton_maker output written to ${String(v.filePath)} (${String(groups)} top-level groups).\n${layout}\n`
-            + `Next: call uf_preview_new_generate with nodedata = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
+            + `Next: call uf_body_new_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
         }]
       },
     },
@@ -155,10 +158,25 @@ export function apply(ctx: Context, config: Config) {
           layout = { source: 'rules', model: config.model, note: `layout model failed: ${cause instanceof Error ? cause.message : String(cause)}` }
         }
       }
-      const result = buildNodeTree(screen, plan)
+      let result = buildNodeTree(screen, plan)
+      // The screen was built before and changed since (components added): keep everything the user already has.
+      let kept: KeepReport | undefined
+      let layoutEdits: SavedEdit[] = []
+      if (!args.regenerate && existsSync(filePath)) {
+        try {
+          const previous = loadSkeleton(filePath)
+          const merged = keepExistingLayout(previous.result, result, previous.edits)
+          result = merged.result
+          kept = merged.report
+          const exists = new Set<string>()
+          const walk = (n: { nodeName: string, children?: unknown[] }): void => { exists.add(n.nodeName); (n.children as typeof n[] | undefined)?.forEach(walk) }
+          walk(result.nodeTree[0])
+          layoutEdits = previous.edits.filter(e => exists.has(e.node) && !merged.report.dropped.includes(e.node))
+        } catch { /* the old file is unreadable: the fresh layout stands */ }
+      }
       mkdirSync(dir, { recursive: true })
-      writeFileSync(filePath, JSON.stringify(result, null, 2))
-      return { ...result, filePath, layout }
+      writeFileSync(filePath, JSON.stringify(layoutEdits.length ? { ...result, layoutEdits } : result, null, 2))
+      return { ...result, filePath, layout, ...(kept ? { kept } : {}) }
     },
   }))
 
@@ -170,7 +188,7 @@ export function apply(ctx: Context, config: Config) {
       + 'The tool finds the screen itself (the most recently built one, or the one named in "application"), asks the layout model '
       + 'only for new grid columns/rows of the component(s) named, and writes them into the application\'s skeleton file '
       + '(no extra file is created). Nothing else changes: ids, names, types, labels, mapper and events are kept. '
-      + 'Then run uf_preview_new_generate with the returned "filePath" as "nodedata" (file paths only, never paste JSON).',
+      + 'Then run uf_body_new_generate with the returned "filePath", then uf_preview_new_generate with that filePath as "nodedata" (file paths only, never paste JSON).',
     parameters: {
       prompt: {
         type: 'string',
@@ -205,7 +223,7 @@ export function apply(ctx: Context, config: Config) {
         return [{
           type: 'text',
           text: `Layout edited${v.summary ? `: ${v.summary}` : ''}\n${lines.join('\n')}\n\nSaved to ${String(v.filePath)}.\n\n`
-            + `Next: call uf_preview_new_generate with nodedata = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
+            + `Next: call uf_body_new_generate with filePath = "${String(v.filePath)}" (the path string only; do not paste the tree).`,
         }]
       },
     },
@@ -219,7 +237,8 @@ export function apply(ctx: Context, config: Config) {
       const outcome = await editSkeleton(config, loaded, args.prompt, exec.signal)
       // The application keeps ONE skeleton file: the edit is written into it (same name, so later stages overwrite theirs too).
       const filePath = loaded.source
-      writeFileSync(filePath, JSON.stringify(outcome.result, null, 2))
+      // The edits are remembered in the file, so they survive when components are added to the screen later.
+      writeFileSync(filePath, JSON.stringify({ ...outcome.result, layoutEdits: mergeSavedEdits(loaded.edits, outcome.applied) }, null, 2))
       return { ...outcome.result, filePath, edits: outcome.applied, summary: outcome.summary, editedFrom: loaded.source }
     },
   }))

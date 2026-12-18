@@ -14,10 +14,18 @@ import type { ChatMessage, LayoutConfig } from './layout-ai.ts'
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** One layout edit, remembered in the skeleton file so it survives a re-layout of the group it sits in. */
+export interface SavedEdit { node: string, columnStart: number, columnEnd: number, rows: number }
+
 export interface LoadedSkeleton {
   result: NodeTreeResult
   source: string
+  /** Edits made with skeleton_maker_edit, newest per component. */
+  edits: SavedEdit[]
 }
+
+const isSavedEdit = (e: unknown): e is SavedEdit => isObj(e) && typeof e.node === 'string'
+  && typeof e.columnStart === 'number' && typeof e.columnEnd === 'number' && typeof e.rows === 'number'
 
 /** Read a skeleton_maker file ({ nodeTree: [ root ] }). */
 export function loadSkeleton(path: string): LoadedSkeleton {
@@ -31,7 +39,8 @@ export function loadSkeleton(path: string): LoadedSkeleton {
   if (!Array.isArray(tree) || tree.length !== 1 || !isObj(tree[0]) || !Array.isArray(tree[0].children)) {
     throw new Error(`skeleton_maker_edit: ${clean} is not a skeleton_maker file (expected { "nodeTree": [ <root with children> ] }).`)
   }
-  return { result: { nodeTree: tree as SkeletonNode[] }, source: clean }
+  const edits = Array.isArray(parsed.layoutEdits) ? parsed.layoutEdits.filter(isSavedEdit) : []
+  return { result: { nodeTree: tree as SkeletonNode[] }, source: clean, edits }
 }
 
 /** The application to edit: the one named, else the one whose skeleton file was written most recently. */
@@ -84,7 +93,7 @@ const colOf = (n: SkeletonNode): GridPos | undefined => pos(n.grid.column)
 const rowOf = (n: SkeletonNode): GridPos | undefined => pos(n.grid.row)
 
 /** Every group and every positioned control; a label that belongs to the control after it is folded into that control. */
-function targetsOf(tree: SkeletonNode): Target[] {
+export function targetsOf(tree: SkeletonNode): Target[] {
   const out: Target[] = []
   for (const group of tree.children ?? []) {
     if (!colOf(group) || !rowOf(group)) continue
@@ -149,7 +158,7 @@ export interface EditOutcome {
   summary: string
 }
 
-interface Resolved {
+export interface Resolved {
   target: Target
   columnStart?: number
   columnEnd?: number
@@ -191,7 +200,7 @@ function resolveEdits(targets: Target[], raw: unknown): { edits: Resolved[], err
 }
 
 /** Apply validated edits to a deep copy. A height change pushes everything below it (in the group, then the groups below) by the same amount. */
-function applyEdits(result: NodeTreeResult, edits: Resolved[]): { result: NodeTreeResult, applied: AppliedEdit[] } {
+export function applyEdits(result: NodeTreeResult, edits: Resolved[]): { result: NodeTreeResult, applied: AppliedEdit[] } {
   const copy = structuredClone(result)
   const byId = new Map<string, SkeletonNode>()
   const index = (n: SkeletonNode): void => { byId.set(n.nodeId, n); n.children?.forEach(index) }
@@ -308,4 +317,11 @@ export function editedRunId(result: NodeTreeResult): string {
   bytes[8] = (bytes[8] & 0x3f) | 0x80
   const h = bytes.toString('hex')
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+/** The edit list after one more skeleton_maker_edit: the newest edit per component wins. */
+export function mergeSavedEdits(previous: SavedEdit[], applied: AppliedEdit[]): SavedEdit[] {
+  const next = new Map(previous.map(e => [e.node, e]))
+  for (const a of applied) next.set(a.node, { node: a.node, columnStart: a.after.columnStart, columnEnd: a.after.columnEnd, rows: a.after.rows })
+  return [...next.values()]
 }

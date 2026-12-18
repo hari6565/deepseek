@@ -286,7 +286,7 @@ export function apply(ctx: Context, config: Config) {
       name: "uf_preview_new_generate",
       description:
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
-        "service, from the screen's skeleton_maker file (pass the \"filePath\" of skeleton_maker_generate / skeleton_maker_edit as \"nodedata\"; the body bundle is derived here), and push it into the running preview app. " +
+        "service, from the uf_body_new file (pass uf_body_new_generate's \"filePath\" as \"nodedata\"; a skeleton_maker path also works, the body bundle is then derived here), and push it into the running preview app. " +
         "Its single file per application (<app>/uf_preview_new/<uuid>.json) holds { code, uf_body_response, previewUrl }, overwritten on every run, " +
         `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
       parameters: {
@@ -295,7 +295,7 @@ export function apply(ctx: Context, config: Config) {
           required: true,
           description:
             "PREFERRED: the \"filePath\" string returned by skeleton_maker_generate / skeleton_maker_edit / uf_body_new_generate " +
-            "(a skeleton_maker file path) -- this tool reads it and derives the body bundle itself, so never paste JSON. " +
+            "(a uf_body_new file; a skeleton_maker path also works) -- this tool reads it, deriving the body bundle itself from a skeleton, so never paste JSON. " +
             "(A full { NDP, NDS, NDU, UFS, UO } bundle or a node tree is also accepted.)",
         },
         key: {

@@ -314,7 +314,7 @@ export function apply(ctx: Context, config: Config) {
       + 'the application itself (the most recently generated one, or the one named in "application"), asks for ONLY the components '
       + 'named, and puts them where the user said (next to the named component) or in a new group. Every existing group, component and '
       + 'its nodeId/nodeType/nodeName stays unchanged. The additions are written into the application\'s own file (no extra file) and its '
-      + '"filePath" is returned: then run skeleton_maker_generate -> uf_preview_new_generate, passing only '
+      + '"filePath" is returned: then run skeleton_maker_generate -> uf_body_new_generate -> uf_preview_new_generate, passing only '
       + 'file paths (never paste JSON).',
     parameters: {
       prompt: {
