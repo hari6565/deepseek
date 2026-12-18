@@ -29,11 +29,22 @@ export interface Item {
   /** Field name as written, underscores kept: "Date_of_birth". */
   name: string
   type: string
+  /** From the enriched humantoai result: reused as-is instead of generating new ones. */
+  id?: string
+  label?: string
+  nodeName?: string
+  /** Passed through to the node tree untouched (default [] / {}). */
+  mapper?: unknown[]
+  events?: Record<string, unknown>
 }
 
 export interface Group {
   /** Lowercase alphanumeric key/name: "formgroup". */
   name: string
+  /** From the enriched humantoai result; generated when absent. */
+  id?: string
+  mapper?: unknown[]
+  events?: Record<string, unknown>
   /** undefined = ordinary group. */
   kind?: 'table' | 'dynamicactions' | 'grouparray'
   items: Item[]
@@ -45,6 +56,11 @@ export interface ParsedScreen {
 
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** mapper must be an array and events a plain object; anything else is dropped (the default is used). */
+const pickMapper = (v: unknown): unknown[] | undefined => (Array.isArray(v) ? (JSON.parse(JSON.stringify(v)) as unknown[]) : undefined)
+const pickEvents = (v: unknown): Record<string, unknown> | undefined =>
+  (isObj(v) ? (JSON.parse(JSON.stringify(v)) as Record<string, unknown>) : undefined)
 
 const CHILD_RE = /^\s*(.+?)\s+as\s+(?:a|an)\s+(.+?)\s+type\s*$/i
 const show = (v: unknown): string => {
@@ -99,8 +115,8 @@ export function parseInput(input: unknown): ParsedScreen {
       continue
     }
     seen.add(key)
-    if (!isObj(rawGroup) || rawGroup.type !== 'group') {
-      errors.push(`${where}: must be an object with "type":"group".`)
+    if (!isObj(rawGroup) || (rawGroup.type ?? rawGroup.nodeType) !== 'group') {
+      errors.push(`${where}: must be an object with "nodeType":"group".`)
       continue
     }
     let kind: Group['kind']
@@ -119,12 +135,18 @@ export function parseInput(input: unknown): ParsedScreen {
     const items: Item[] = []
     rawGroup.children.forEach((child: unknown, i) => {
       const at = `${where} children[${String(i)}]`
-      const text = isObj(child) && typeof child.name === 'string' && typeof child.type === 'string'
-        ? `${child.name} as a ${child.type} type`
-        : child
+      // Enriched form: { nodeId, nodeType, nodeLabel, nodeName, ... } (the humantoai result).
+      const enriched = isObj(child) && typeof child.nodeType === 'string' && (typeof child.nodeLabel === 'string' || typeof child.nodeName === 'string')
+        ? child
+        : undefined
+      const text = enriched
+        ? `${String(enriched.nodeLabel ?? enriched.nodeName)} as a ${String(enriched.nodeType)} type`
+        : isObj(child) && typeof child.name === 'string' && typeof child.type === 'string'
+          ? `${child.name} as a ${child.type} type`
+          : child
       const m = typeof text === 'string' ? CHILD_RE.exec(text) : null
       if (!m) {
-        errors.push(`${at}: must be exactly "Name as a <type> type", got ${show(child)}.`)
+        errors.push(`${at}: must be a { nodeType, nodeLabel, nodeName } object or exactly "Name as a <type> type", got ${show(child)}.`)
         return
       }
       const name = m[1].trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '')
@@ -137,7 +159,16 @@ export function parseInput(input: unknown): ParsedScreen {
         errors.push(`${at} ("${name}"): "${type}" is not one of the 46 allowed control types.`)
         return
       }
-      items.push({ name, type })
+      const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+      items.push({
+        name,
+        type,
+        ...(enriched && str(enriched.nodeId) ? { id: str(enriched.nodeId) } : {}),
+        ...(enriched && str(enriched.nodeLabel) ? { label: str(enriched.nodeLabel) } : {}),
+        ...(enriched && str(enriched.nodeName) ? { nodeName: str(enriched.nodeName) } : {}),
+        ...(enriched && pickMapper(enriched.mapper) ? { mapper: pickMapper(enriched.mapper) } : {}),
+        ...(enriched && pickEvents(enriched.events) ? { events: pickEvents(enriched.events) } : {}),
+      })
     })
 
     if (!kind && items.length > 0 && items.every(it => it.type === 'column')) kind = 'table'
@@ -148,9 +179,25 @@ export function parseInput(input: unknown): ParsedScreen {
     if (kind !== 'table' && items.some(it => it.type === 'column')) {
       errors.push(`${where}: "column" controls are only allowed inside a table group.`)
     }
-    groups.push({ name: key, kind, items })
+    const groupId = typeof rawGroup.nodeId === 'string' && rawGroup.nodeId.trim() ? rawGroup.nodeId.trim() : undefined
+    groups.push({
+      name: key,
+      ...(groupId ? { id: groupId } : {}),
+      ...(pickMapper(rawGroup.mapper) ? { mapper: pickMapper(rawGroup.mapper) } : {}),
+      ...(pickEvents(rawGroup.events) ? { events: pickEvents(rawGroup.events) } : {}),
+      kind,
+      items,
+    })
   }
 
+  const ids = new Set<string>()
+  for (const g of groups) {
+    for (const id of [g.id, ...g.items.map(it => it.id)]) {
+      if (!id) continue
+      if (ids.has(id)) errors.push(`duplicate nodeId "${id}" - every nodeId must be unique.`)
+      ids.add(id)
+    }
+  }
   if (errors.length > 0) return fail()
   return { groups }
 }

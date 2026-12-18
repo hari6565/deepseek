@@ -24,6 +24,9 @@ export interface SkeletonNode {
   nodeParent?: string
   nodeGroupType: string
   grid: Grid
+  /** Data-mapping and event slots, filled in later; passed through from the humantoai result. */
+  mapper: unknown[]
+  events: Record<string, unknown>
   children?: SkeletonNode[]
 }
 
@@ -73,7 +76,10 @@ const freshId = (): string => randomUUID().replace(/-/g, '')
 
 // --- node factories (key order matters: nodeId, nodeType, nodeLabel, nodeName, nodeParent, nodeGroupType, grid, children) ---
 function make(
-  fields: { type: string, label: string, name: string, parent?: string, groupType: string, grid: Grid, id?: string },
+  fields: {
+    type: string, label: string, name: string, parent?: string, groupType: string, grid: Grid, id?: string,
+    mapper?: unknown[], events?: Record<string, unknown>
+  },
   children?: SkeletonNode[],
 ): SkeletonNode {
   const node: SkeletonNode = {
@@ -84,6 +90,8 @@ function make(
     ...(fields.parent !== undefined ? { nodeParent: fields.parent } : {}),
     nodeGroupType: fields.groupType,
     grid: fields.grid,
+    mapper: fields.mapper ?? [],
+    events: fields.events ?? {},
   } as SkeletonNode
   if (children) node.children = children
   return node
@@ -185,24 +193,28 @@ function buildFlowChildren(group: Group, parentId: string): Built {
   /** Emits the node(s) of one item at (top, colStart..colEnd); returns the cell height. */
   const placeCell = (item: Item, index: number, top: number, colStart: number, colEnd: number): number => {
     const key = toKey(item.name)
-    const words = toWords(item.name)
+    const words = item.label ?? toWords(item.name)
     let y = top
-    const put = (type: string, label: string, name: string): void => {
+    // `id` is only passed for the item's own node: a generated companion label gets a fresh one.
+    const put = (type: string, label: string, name: string, own?: Item): void => {
       const h = heightOf(type)
-      children.push(make({ type, label, name, parent: parentId, groupType: 'group', grid: leafGrid(y, y + h, colStart, colEnd) }))
+      children.push(make({
+        type, label, name, parent: parentId, groupType: 'group', grid: leafGrid(y, y + h, colStart, colEnd),
+        id: own?.id, mapper: own?.mapper, events: own?.events,
+      }))
       y += h
     }
     if (LABELED.has(item.type)) {
       put('label', words, `${key}label`)
       y += LABEL_GAP
-      put(item.type, words, key)
+      put(item.type, words, item.nodeName ?? key, item)
     } else if (item.type === 'label') {
-      put('label', words, `${key}label`)
+      put('label', words, item.nodeName ?? `${key}label`, item)
     } else if (item.type === 'text') {
       // The first control of a container is its section heading, named "headline" by the spec.
-      put('text', words, index === 0 ? 'headline' : key)
+      put('text', words, item.nodeName ?? (index === 0 ? 'headline' : key), item)
     } else {
-      put(item.type, words, key)
+      put(item.type, words, item.nodeName ?? key, item)
     }
     return y - top
   }
@@ -242,8 +254,11 @@ function buildActionBar(group: Group, parentId: string): Built {
     const colStart = COL_START + i * (width + 1)
     return make({
       type: item.type,
-      label: toWords(item.name),
-      name: toKey(item.name),
+      id: item.id,
+      mapper: item.mapper,
+      events: item.events,
+      label: item.label ?? toWords(item.name),
+      name: item.nodeName ?? toKey(item.name),
       parent: parentId,
       groupType: 'group',
       grid: leafGrid(TOP_PADDING, TOP_PADDING + h, colStart, Math.min(colStart + width, 25)),
@@ -255,8 +270,11 @@ function buildActionBar(group: Group, parentId: string): Built {
 function buildTableColumns(group: Group, parentId: string): Built {
   const children = group.items.map(item => make({
     type: 'column',
-    label: toWords(item.name),
-    name: toKey(item.name),
+    id: item.id,
+    mapper: item.mapper,
+    events: item.events,
+    label: item.label ?? toWords(item.name),
+    name: item.nodeName ?? toKey(item.name),
     parent: parentId,
     groupType: 'table',
     grid: columnGrid(),
@@ -269,7 +287,7 @@ export function buildNodeTree(screen: ParsedScreen): NodeTreeResult {
   const rootChildren: SkeletonNode[] = []
   let top = 1
   for (const group of screen.groups) {
-    const id = freshId()
+    const id = group.id ?? freshId()
     const built = group.kind === 'table'
       ? buildTableColumns(group, id)
       : group.kind === 'dynamicactions'
@@ -278,6 +296,8 @@ export function buildNodeTree(screen: ParsedScreen): NodeTreeResult {
     const end = top + built.height - 1
     rootChildren.push(make({
       id,
+      mapper: group.mapper,
+      events: group.events,
       type: 'group',
       label: group.name,
       name: group.name,

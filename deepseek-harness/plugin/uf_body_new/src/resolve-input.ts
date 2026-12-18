@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 
 const looksLikePath = (s: string): boolean => /^[A-Za-z]:[\\/]/.test(s) || s.startsWith('/')
 
@@ -61,4 +62,38 @@ function parseJson(text: string, what: string): unknown {
       + 'cut off; pass the "filePath" returned by skeleton_maker_generate instead of the tree itself.',
     )
   }
+}
+
+const RUN_ID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.nodetree)?\.json$/i
+const clean = (p: string): string => p.trim().replace(/^["']|["']$/g, '')
+
+/**
+ * The file path the input came from (skeleton_maker's "filePath"): a path string, a JSON string of
+ * { filePath }, or an object carrying "filePath". undefined when the tree was passed by value.
+ */
+export function sourcePathFromInput(...candidates: unknown[]): string | undefined {
+  for (const candidate of candidates) {
+    let value: unknown = candidate
+    for (let hops = 0; hops < 3 && value !== undefined && value !== null; hops++) {
+      if (typeof value === 'string') {
+        if (looksLikePath(clean(value))) return clean(value)
+        try { value = JSON.parse(value) } catch { break }
+      } else if (typeof value === 'object' && typeof (value as { filePath?: unknown }).filePath === 'string') {
+        return clean((value as { filePath: string }).filePath)
+      } else break
+    }
+  }
+  return undefined
+}
+
+/** The uuid in "<uuid>.json" (skeleton_maker names its file that way), so the bundle is saved under the same name. */
+export function runIdFromPath(source: string | undefined): string | undefined {
+  return source ? RUN_ID_FILE.exec(basename(source))?.[1]?.toLowerCase() : undefined
+}
+
+/** For "<app>/skeleton_maker/<uuid>.json" returns "<app>": the application folder to save into. */
+export function appDirFromSource(source: string | undefined, stage: string): string | undefined {
+  if (!source) return undefined
+  const stageDir = dirname(source)
+  return basename(stageDir) === stage ? dirname(stageDir) : undefined
 }
