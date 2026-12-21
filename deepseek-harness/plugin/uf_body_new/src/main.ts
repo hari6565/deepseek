@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
@@ -147,20 +147,13 @@ export function apply(ctx: Context, config: Config) {
         artifactName: args.artifactName,
       }
       const response = generate(body, config);
-
-      // Each call gets its own file (not one shared/overwritten path) so
-      // multiple screens generated in a row don't clobber each other, and
-      // a caller such as uf_preview_generate can be handed just this path
-      // instead of re-emitting the whole (often large) JSON blob as an argument.
-      // Same application folder and uuid as the skeleton_maker file this was built from.
+      // One file per application: <app>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
+      // from, so running again overwrites it instead of adding another.
       const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
       const outDir = join(appDirFromSource(source, 'skeleton_maker') ?? join(config.tempDir, 'untitled'), 'uf_body_new');
       mkdirSync(outDir, { recursive: true });
-      // Same name as the skeleton_maker file this was built from; a fresh uuid if the tree was passed by value.
       const filePath = join(outDir, `${runIdFromPath(source) ?? randomUUID()}.json`);
-      
       writeFileSync(filePath, JSON.stringify(response, null, 2));
-
       return { ...response, filePath };
 
 

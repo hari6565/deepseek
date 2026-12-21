@@ -1,0 +1,10 @@
+# Adds a "Manual Call" tab (next to Chat and Trajectory) for running one tool by hand: pick a tool,
+# paste its JSON arguments, press Generate, read the result. Load it together with your other plugin overlays:
+#   pnpm dsh web --patch ./plugin/humantoai/src/cordis.yml --patch ./plugin/manual_call/src/cordis.yml
+#
+# toolPattern (case-insensitive regex) decides which registered tools appear in the dropdown.
+- insert:
+    - id: manual_call
+      name: 'D:/deepseekgitcode/deepseek-harness/plugin/manual_call/src/main.ts'
+      config:
+        toolPattern: '^(humantoai|skeleton_maker|uf_|a2ui)'

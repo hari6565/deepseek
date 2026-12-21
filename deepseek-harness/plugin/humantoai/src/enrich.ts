@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Screen } from './catalog.ts'
 
 // Turns the model's compact screen ("Name as a <type> type" strings) into the richer
@@ -100,4 +102,60 @@ export function runIdOf(screen: EnrichedScreen): string {
 export function appSlug(request: string): string {
   const slug = request.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60).replace(/_+$/g, '')
   return slug || 'untitled'
+}
+
+// --- "is this application already built?" ----------------------------------------
+
+/** Words that do not identify an application: "Reimbursement app", "reimbursement application" and "Create a reimbursement application screen" are the same one. */
+const FILLER = new Set(['a', 'an', 'the', 'for', 'of', 'to', 'and', 'my', 'please', 'create', 'build', 'make', 'generate', 'new', 'screen', 'page', 'app', 'application', 'system'])
+
+/** Order-free identity of an application name: its meaningful words, sorted. "Reimbursement application" -> "reimbursement". */
+export function appIdentity(text: string): string {
+  const words = appSlug(text).split('_').filter(w => w && !FILLER.has(w))
+  return [...new Set(words)].sort().join(' ')
+}
+
+export interface ExistingApp {
+  /** Folder name under <tempDir>. */
+  folder: string
+  /** The application's current humantoai file (the newest one in its folder). */
+  file: string
+}
+
+/**
+ * The application the request names, if it was already built: the folder under <tempDir> whose name means the
+ * same thing as the request, and that folder's newest humantoai file. `undefined` when it is a new application.
+ */
+export function findExistingApp(tempDir: string, request: string): ExistingApp | undefined {
+  const want = appIdentity(request)
+  if (!want || !existsSync(tempDir)) return undefined
+  const wantWords = new Set(want.split(' '))
+  const newest = (folder: string): ExistingApp | undefined => {
+    const dir = join(tempDir, folder, 'humantoai')
+    if (!existsSync(dir)) return undefined
+    let best: { file: string, mtime: number } | undefined
+    for (const f of readdirSync(dir)) {
+      if (!f.toLowerCase().endsWith('.json')) continue
+      const file = join(dir, f)
+      const mtime = statSync(file).mtimeMs
+      if (!best || mtime > best.mtime) best = { file, mtime }
+    }
+    return best ? { folder, file: best.file } : undefined
+  }
+  const exact: ExistingApp[] = []
+  const related: ExistingApp[] = []
+  for (const entry of readdirSync(tempDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+    const have = appIdentity(entry.name)
+    if (!have) continue
+    const found = newest(entry.name)
+    if (!found) continue
+    if (have === want) { exact.push(found); continue }
+    // A shorter name for the same application ("reimbursement application" vs. a long first prompt): one name's
+    // words all appear in the other's. Only trusted when exactly one application fits.
+    const haveWords = have.split(' ')
+    if (haveWords.every(w => wantWords.has(w)) || [...wantWords].every(w => haveWords.includes(w))) related.push(found)
+  }
+  if (exact.length) return exact[0]
+  return related.length === 1 ? related[0] : undefined
 }

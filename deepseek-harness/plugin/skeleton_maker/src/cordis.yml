@@ -1,9 +1,22 @@
 # Web/host overlay that mounts this plugin by absolute path. Loaded via:
 #   pnpm dsh web --patch ./plugin/skeleton_maker/src/cordis.yml
 #
-# No API key or model needed: skeleton_maker is a pure transformation of the
-# humantoai_generate result (no LLM call).
+# skeleton_maker uses a layout model for ONE job: arranging the controls on the 24-column grid.
+# Ids, names, types and labels are never sent for change; they come straight from the humantoai file.
+#
+# apiKey is a live credential -- replace the placeholder below with your own key. Never commit a real key.
+# While apiKey is a placeholder / empty, the built-in rule layout is used (and the tool result says so).
+# Pin a specific model instead of a router like "openrouter/free" for reliable, fast answers.
 - insert:
     - id: skeleton_maker
       name: 'D:/deepseekgitcode/deepseek-harness/plugin/skeleton_maker/src/main.ts'
-      config: {}
+      config:
+        apiUrl: 'https://openrouter.ai/api/v1'
+        apiKey: 'hhhhhhhhhhhhhhhhhhhhh'
+        model: 'openrouter/free'
+        temperature: 0
+        timeoutMs: 90000
+        maxTokens: 4096
+        maxAttempts: 3
+        maxRepairAttempts: 2
+        useAi: true
