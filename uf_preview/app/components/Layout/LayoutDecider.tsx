@@ -109,7 +109,7 @@ const LayoutDecider = ({
     const marginClass: string = mode === 'detached' ? 'm-2' : ''
     const extraClass: string = mode === 'detached' ? 'rounded-md shadow-md' : ''
     const detachedBorder: string = mode === 'detached' ? 'border' : ''
-    if(encryptionDpd){
+    if(encryptionDpd&&0){
       setEncAppFalg({
         flag: encryptionFlagApp,
         dpd: encryptionDpd,

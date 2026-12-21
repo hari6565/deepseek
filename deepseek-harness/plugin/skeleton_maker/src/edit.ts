@@ -43,32 +43,60 @@ export function loadSkeleton(path: string): LoadedSkeleton {
   return { result: { nodeTree: tree as SkeletonNode[] }, source: clean, edits }
 }
 
-/** The application to edit: the one named, else the one whose skeleton file was written most recently. */
-export function findLatestSkeletonFile(tempDir: string, application?: string): string {
-  if (!existsSync(tempDir)) throw new Error(`skeleton_maker_edit: nothing has been generated yet (no folder ${tempDir}).`)
+/**
+ * The newest "<stage>/*.json" under tempDir, for an application (and optionally one of its screens).
+ * Folders are "<app>/<stage>" (a single screen) or "<app>/<screen>/<stage>" (an application with several screens).
+ * Names are matched as slugs: an exact folder name beats a loose one ("student dashboard screen" -> student_dashboard).
+ */
+function newestStageFile(tempDir: string, stage: string, application?: string, screen?: string): string | undefined {
   const slug = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  const want = application ? slug(application) : undefined
-  const folders = readdirSync(tempDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.'))
-  const exact = want ? folders.filter(e => e.name === want) : []
-  let best: { path: string, mtime: number } | undefined
-  for (const entry of exact.length ? exact : folders) {
-    if (want && !exact.length && !entry.name.includes(want) && !want.includes(entry.name)) continue
-    const dir = join(tempDir, entry.name, 'skeleton_maker')
-    if (!existsSync(dir)) continue
+  const wantApp = application ? slug(application) : undefined
+  const wantScreen = screen ? slug(screen) : undefined
+  const loose = (a: string, b: string): boolean => a.includes(b) || b.includes(a)
+  const subdirs = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
+    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.')).map(e => e.name)
+  let best: { path: string, score: number, mtime: number } | undefined
+  const consider = (segs: string[]): void => {
+    const dir = join(tempDir, ...segs, stage)
+    if (!existsSync(dir)) return
+    let score = 1
+    if (wantApp) {
+      const s = Math.max(...segs.map(seg => (seg === wantApp ? 3 : loose(seg, wantApp) ? 1 : 0)))
+      if (s === 0) return
+      score += s
+    }
+    if (wantScreen) {
+      const last = segs[segs.length - 1]
+      if (segs.length < 2) return
+      const s = last === wantScreen ? 3 : loose(last, wantScreen) ? 1 : 0
+      if (s === 0) return
+      score += s
+    }
     for (const f of readdirSync(dir)) {
       if (!f.toLowerCase().endsWith('.json')) continue
       const path = join(dir, f)
       const mtime = statSync(path).mtimeMs
-      if (!best || mtime > best.mtime) best = { path, mtime }
+      if (!best || score > best.score || (score === best.score && mtime > best.mtime)) best = { path, score, mtime }
     }
   }
-  if (!best) {
-    throw new Error(want
-      ? `skeleton_maker_edit: no skeleton found for "${application}" under ${tempDir}. Run skeleton_maker_generate for it first, or pass its file as "filePath".`
+  for (const app of subdirs(tempDir)) {
+    consider([app])
+    for (const sub of subdirs(join(tempDir, app))) consider([app, sub])
+  }
+  return best?.path
+}
+
+/** The screen to edit: the one named, else the one whose skeleton file was written most recently. */
+export function findLatestSkeletonFile(tempDir: string, application?: string, screen?: string): string {
+  if (!existsSync(tempDir)) throw new Error(`skeleton_maker_edit: nothing has been generated yet (no folder ${tempDir}).`)
+  const found = newestStageFile(tempDir, 'skeleton_maker', application, screen)
+  if (!found) {
+    const what = [application, screen].filter(Boolean).join(' / ')
+    throw new Error(what
+      ? `skeleton_maker_edit: no skeleton found for "${what}" under ${tempDir}. Build it first with skeleton_maker_generate.`
       : `skeleton_maker_edit: no skeleton_maker file found under ${tempDir}. Run skeleton_maker_generate first.`)
   }
-  return best.path
+  return found
 }
 
 // --- what the model may edit ----------------------------------------------------

@@ -199,6 +199,10 @@ export function apply(ctx: Context, config: Config) {
         type: 'string',
         description: 'Optional application name (e.g. "reimbursement application"). Omit to edit the one built most recently.',
       },
+      screen: {
+        type: 'string',
+        description: 'Optional, for an application with several screens: the screen to edit (e.g. "Employee Dashboard"). Use with "application".',
+      },
       filePath: {
         type: 'string',
         description: 'Optional exact skeleton_maker file to edit. Normally omitted.',
@@ -232,7 +236,7 @@ export function apply(ctx: Context, config: Config) {
       if (!ready) {
         throw new Error('skeleton_maker_edit: needs the layout model. Set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml.')
       }
-      const source = args.filePath ?? findLatestSkeletonFile(config.tempDir, args.application)
+      const source = args.filePath ?? findLatestSkeletonFile(config.tempDir, args.application, args.screen)
       const loaded = loadSkeleton(source)
       const outcome = await editSkeleton(config, loaded, args.prompt, exec.signal)
       // The application keeps ONE skeleton file: the edit is written into it (same name, so later stages overwrite theirs too).

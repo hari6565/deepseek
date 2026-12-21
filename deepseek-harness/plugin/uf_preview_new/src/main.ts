@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
 import Schema from "@deepseek-ai/schemastery";
@@ -85,6 +85,31 @@ function previewSavePath(tempDir: string, source: string | undefined): string {
   const runId = (source && RUN_ID_FILE.exec(path.basename(source))?.[1]?.toLowerCase()) || uuid();
   return path.join(appDir, "uf_preview_new", `${runId}.json`);
 }
+
+/** One entry of <app>/uf_preview_new/<uuid>.json: that file is an array, one entry per preview run, oldest first. */
+interface PreviewEntry {
+  prompt: string;
+  code: string;
+  uf_body_response: unknown;
+  previewUrl?: string;
+}
+
+/** The entries already saved there. An older single-object file counts as the first entry. */
+function readEntries(file: string): Array<Record<string, unknown>> {
+  try {
+    if (!existsSync(file)) return [];
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    if (Array.isArray(parsed)) return parsed.filter((e): e is Record<string, unknown> => !!e && typeof e === "object");
+    if (parsed && typeof parsed === "object") return [{ prompt: "", ...(parsed as Record<string, unknown>) }];
+  } catch {
+    /* unreadable: start the list again */
+  }
+  return [];
+}
+
+/** The id at the end of a "<preview app>/UF/<id>" url. */
+const previewIdOf = (url: unknown): string | undefined =>
+  typeof url === "string" ? /\/UF\/([^/?#]+)\/?$/.exec(url)?.[1] : undefined;
 
 export const name = "uf_preview_new";
 export const inject = ["tools"];
@@ -287,7 +312,7 @@ export function apply(ctx: Context, config: Config) {
       description:
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
         "service, from the uf_body_new file (pass uf_body_new_generate's \"filePath\" as \"nodedata\"; a skeleton_maker path also works, the body bundle is then derived here), and push it into the running preview app. " +
-        "Its single file per application (<app>/uf_preview_new/<uuid>.json) holds { code, uf_body_response, previewUrl }, overwritten on every run, " +
+        "Its single file per application (<app>/uf_preview_new/<uuid>.json) is an array with one { prompt, code, uf_body_response, previewUrl } entry per run (pass the user's request as \"prompt\"); the preview address stays the same, " +
         `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
       parameters: {
         nodedata: {
@@ -297,6 +322,12 @@ export function apply(ctx: Context, config: Config) {
             "PREFERRED: the \"filePath\" string returned by skeleton_maker_generate / skeleton_maker_edit / uf_body_new_generate " +
             "(a uf_body_new file; a skeleton_maker path also works) -- this tool reads it, deriving the body bundle itself from a skeleton, so never paste JSON. " +
             "(A full { NDP, NDS, NDU, UFS, UO } bundle or a node tree is also accepted.)",
+        },
+        prompt: {
+          type: "string",
+          description:
+            "The user's request that led to this version, exactly as they typed it (e.g. \"add Clear button between Submit and Cancel\"). " +
+            "It is stored with this version in the application's history file.",
         },
         key: {
           type: "string",
@@ -414,7 +445,14 @@ export function apply(ctx: Context, config: Config) {
           try {
             const filePath = previewSavePath(config.tempDir, source);
             mkdirSync(path.dirname(filePath), { recursive: true });
-            writeFileSync(filePath, JSON.stringify({ code, uf_body_response: bodyResponse, ...(previewUrl ? { previewUrl } : {}) }, null, 2));
+            // History: every run adds one { prompt, code, uf_body_response, previewUrl } entry to the application's array.
+            const entry: PreviewEntry = {
+              prompt: typeof args.prompt === "string" ? args.prompt : "",
+              code,
+              uf_body_response: bodyResponse,
+              ...(previewUrl ? { previewUrl } : {}),
+            };
+            writeFileSync(filePath, JSON.stringify([...readEntries(filePath), entry], null, 2));
             return filePath;
           } catch (cause) {
             console.warn(`[uf_preview_new] could not save the response: ${cause instanceof Error ? cause.message : String(cause)}`);
@@ -428,7 +466,10 @@ export function apply(ctx: Context, config: Config) {
         }
 
         // await waitForAppReady(previewAppUrl, config.startTimeoutMs, exec.signal);
-        const tempuuid: string = uuid();
+        // One preview address per application: reuse the one this application already has, so the open tab just refreshes.
+        const history = readEntries(previewSavePath(config.tempDir, source));
+        const earlier = history.map(e => previewIdOf(e.previewUrl)).filter((id): id is string => !!id).at(-1);
+        const tempuuid: string = earlier ?? uuid();
         const pushResponse = await fetch(`${previewAppUrl}/next-api/preview/${tempuuid}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
