@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
 import Schema from "@deepseek-ai/schemastery";
@@ -107,9 +107,76 @@ function readEntries(file: string): Array<Record<string, unknown>> {
   return [];
 }
 
+/**
+ * Older files gave every entry of a screen the same previewUrl, so only the last version could be shown. Give each
+ * earlier entry that shares an id its own new one (the last entry keeps the id), and save the file.
+ */
+function uniquifyPreviewUrls(file: string, entries: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  const lastWith = new Map<string, number>();
+  entries.forEach((e, i) => {
+    const id = previewIdOf(e.previewUrl);
+    if (id) lastWith.set(id, i);
+  });
+  let changed = false;
+  const out = entries.map((e, i) => {
+    const id = previewIdOf(e.previewUrl);
+    if (!id || lastWith.get(id) === i) return e;
+    changed = true;
+    return { ...e, previewUrl: String(e.previewUrl).replace(id, uuid()) };
+  });
+  if (changed) {
+    try {
+      writeFileSync(file, JSON.stringify(out, null, 2));
+    } catch {
+      /* read-only: the in-memory ids are still unique for this restore */
+    }
+  }
+  return out;
+}
+
 /** The id at the end of a "<preview app>/UF/<id>" url. */
 const previewIdOf = (url: unknown): string | undefined =>
   typeof url === "string" ? /\/UF\/([^/?#]+)\/?$/.exec(url)?.[1] : undefined;
+
+/**
+ * Every preview this harness ever pushed, read back from the saved files: <tempDir>/**\/uf_preview_new/*.json.
+ * Keyed by the id in the entry's previewUrl; the newest code for an id wins. The preview app keeps its previews in
+ * memory only, so these files are what lets a restarted app show them again.
+ */
+function savedPreviews(tempDir: string): Array<{ id: string; code: string; file: string; mtime: number }> {
+  const found = new Map<string, { id: string; code: string; file: string; mtime: number }>();
+  const visit = (dir: string, depth: number): void => {
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (depth < 4 && !e.name.startsWith(".")) visit(p, depth + 1);
+      } else if (e.name.toLowerCase().endsWith(".json") && path.basename(dir) === "uf_preview_new") {
+        const mtime = statSync(p).mtimeMs;
+        for (const entry of uniquifyPreviewUrls(p, readEntries(p))) {
+          const id = previewIdOf(entry.previewUrl);
+          if (!id || typeof entry.code !== "string" || !entry.code) continue;
+          const prev = found.get(id);
+          if (!prev || mtime >= prev.mtime) found.set(id, { id, code: entry.code, file: p, mtime });
+        }
+      }
+    }
+  };
+  if (existsSync(tempDir)) visit(tempDir, 0);
+  return [...found.values()].sort((a, b) => b.mtime - a.mtime);
+}
+
+/** The browser-tab title of a preview: the screen's folder name, "<app>/approval_list/uf_preview_new/x.json" -> "Approval List". */
+function screenTitle(previewFile: string): string | undefined {
+  const folder = path.basename(path.dirname(path.dirname(previewFile)));
+  if (!folder || folder === "untitled") return undefined;
+  return folder.split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
 
 export const name = "uf_preview_new";
 export const inject = ["tools"];
@@ -142,6 +209,8 @@ export interface Config {
   autoStart: boolean;
   /** How long to wait for the preview app to come up before giving up. */
   startTimeoutMs: number;
+  /** How often (ms) to check whether the preview app lost its previews (e.g. it was restarted) and push the saved ones back. 0 = off. */
+  restoreIntervalMs: number;
   /** Base folder. The response is saved to <application>/uf_preview_new/<uuid>.json next to the other plugins' files. */
   tempDir: string;
 }
@@ -168,6 +237,7 @@ export const Config: Schema<Config> = Schema.object({
   appPort: Schema.number().default(4000),
   autoStart: Schema.boolean().default(true),
   startTimeoutMs: Schema.number().default(30_000),
+  restoreIntervalMs: Schema.number().default(5000),
   tempDir: Schema.string().default("D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_"),
 });
 
@@ -231,6 +301,82 @@ export function apply(ctx: Context, config: Config) {
   }
 
   const previewAppUrl = `http://localhost:${String(config.appPort)}`;
+
+  /** Push every saved preview back into the preview app. Returns how many it accepted. */
+  async function restoreAll(signal?: AbortSignal): Promise<{ restored: number; failed: number; ids: string[] }> {
+    const ids: string[] = [];
+    let failed = 0;
+    for (const p of savedPreviews(config.tempDir)) {
+      try {
+        const res = await fetch(`${previewAppUrl}/next-api/preview/${p.id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: p.code, uuid: p.id, title: screenTitle(p.file) }),
+          ...(signal ? { signal } : {}),
+        });
+        if (res.ok) ids.push(p.id);
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }
+    return { restored: ids.length, failed, ids };
+  }
+
+  if (config.autoStart && config.restoreIntervalMs > 0) {
+    // The preview app forgets everything when it stops. Every few seconds, ask it for the newest saved preview;
+    // if it is running but does not have it, push all the saved previews back from their files.
+    ctx.effect(() => {
+      let busy = false;
+      const tick = async (): Promise<void> => {
+        if (busy) return;
+        busy = true;
+        try {
+          const newest = savedPreviews(config.tempDir)[0];
+          if (!newest) return;
+          const res = await fetch(`${previewAppUrl}/next-api/preview/${newest.id}`, { signal: AbortSignal.timeout(3000) }).catch(() => undefined);
+          if (!res?.ok) return; // the app is not up (yet)
+          const body = (await res.json().catch(() => ({}))) as { code?: unknown; title?: unknown };
+          // it still has them (a "title" of null means it holds the code but not the screen name yet: push again)
+          const untitled = body.title === null && screenTitle(newest.file) !== undefined;
+          if (typeof body.code === "string" && body.code.length > 0 && !untitled) return;
+          const out = await restoreAll();
+          console.log(`[uf_preview_new] preview app was missing previews: restored ${String(out.restored)} from the saved files${out.failed ? ` (${String(out.failed)} failed)` : ""}`);
+        } finally {
+          busy = false;
+        }
+      };
+      void tick();
+      const timer = setInterval(() => void tick(), config.restoreIntervalMs);
+      return () => clearInterval(timer);
+    }, "uf_preview_new: restore previews");
+  }
+
+  ctx.tools.register(
+    defineTool({
+      name: "uf_preview_new_restore",
+      description:
+        "Push every preview saved in <application>/<screen>/uf_preview_new/*.json back into the running preview app, so their URLs work again " +
+        "after the preview app was stopped and restarted (it keeps previews in memory only). This also happens automatically; call it to do it right now.",
+      parameters: {},
+      output: {
+        schema: { type: "json" },
+        render: (_args, value) => {
+          const v = value as { restored: number; failed: number; previewApp: string };
+          return [
+            {
+              type: "text" as const,
+              text: `Restored ${String(v.restored)} saved preview(s) into ${v.previewApp}${v.failed ? `; ${String(v.failed)} failed (is the preview app running?)` : ""}.`,
+            },
+          ];
+        },
+      },
+      async execute(_args, exec) {
+        const out = await restoreAll(exec.signal);
+        return { ...out, previewApp: previewAppUrl };
+      },
+    }),
+  );
 
   if (config.autoStart) {
     ctx.effect(() => {
@@ -312,7 +458,7 @@ export function apply(ctx: Context, config: Config) {
       description:
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
         "service, from the uf_body_new file (pass uf_body_new_generate's \"filePath\" as \"nodedata\"; a skeleton_maker path also works, the body bundle is then derived here), and push it into the running preview app. " +
-        "Its single file per application (<app>/uf_preview_new/<uuid>.json) is an array with one { prompt, code, uf_body_response, previewUrl } entry per run (pass the user's request as \"prompt\"); the preview address stays the same, " +
+        "Its single file per application (<app>/uf_preview_new/<uuid>.json) is an array with one { prompt, code, uf_body_response, previewUrl } entry per run (pass the user's request as \"prompt\"); every run gets its own previewUrl, " +
         `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
       parameters: {
         nodedata: {
@@ -466,14 +612,12 @@ export function apply(ctx: Context, config: Config) {
         }
 
         // await waitForAppReady(previewAppUrl, config.startTimeoutMs, exec.signal);
-        // One preview address per application: reuse the one this application already has, so the open tab just refreshes.
-        const history = readEntries(previewSavePath(config.tempDir, source));
-        const earlier = history.map(e => previewIdOf(e.previewUrl)).filter((id): id is string => !!id).at(-1);
-        const tempuuid: string = earlier ?? uuid();
+        // Every run gets its own address, so each version of a screen stays viewable at its own URL.
+        const tempuuid: string = uuid();
         const pushResponse = await fetch(`${previewAppUrl}/next-api/preview/${tempuuid}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code,uuid:tempuuid }),
+          body: JSON.stringify({ code, uuid: tempuuid, title: screenTitle(previewSavePath(config.tempDir, source)) }),
           signal: exec.signal,
         });
         if (!pushResponse.ok) {

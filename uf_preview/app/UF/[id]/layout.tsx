@@ -10,10 +10,13 @@ import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { cookies } from 'next/headers';
 import { COOKIE_PREFIX } from '@/lib/cookies';
 import { GetSetupKey } from '../../utils/setUpKey';
+import { previewStore } from '@/lib/previewStore';
 
-export const metadata: Metadata = {
-  title: 'TGW4 | dddd',
-  description: 'Screen generated from Torus metadata key: CK:CT001:FNGK:AF:FNK:UF-UFW:CATK:TGW01:AFGK:TGW004:AFK:barchart:AFVK:v1'
+// The browser tab shows the screen's name (sent with the code by the uf_preview_new plugin).
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const title = previewStore.title[id] || 'screenpreview'
+  return { title, description: `Preview of ${title}` }
 }
 
 export default async function RootLayout({

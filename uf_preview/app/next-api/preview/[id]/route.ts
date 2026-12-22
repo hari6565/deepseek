@@ -3,8 +3,7 @@
 // tgw-codeGeneration, and app/UF/page.tsx polls GET to pick it up. Single
 // dev-server process only -- not durable, not for multi-instance deployment.
 import { NextRequest, NextResponse } from 'next/server'
-
-let latestCode: any = {}
+import { previewStore } from '@/lib/previewStore'
 
 export async function GET(
   request: Request,
@@ -14,15 +13,17 @@ export async function GET(
 
   if( id )
   return NextResponse.json({
-    code: latestCode[id],
+    code: previewStore.code[id],
+    title: previewStore.title[id] ?? null,
   });
 }
 export async function POST(req: NextRequest) {
   const body: unknown = await req.json().catch(() => null)
-  const {code ,uuid}:any= body
+  const {code ,uuid, title}:any= body
   if (typeof code !== 'string' || code.length === 0) {
     return NextResponse.json({ error: 'body.code must be a non-empty string' }, { status: 400 })
   }
-  latestCode={...latestCode,[uuid]:code}
+  previewStore.code[uuid] = code
+  if (typeof title === 'string' && title.trim()) previewStore.title[uuid] = title.trim()
   return NextResponse.json({ ok: true })
 }
