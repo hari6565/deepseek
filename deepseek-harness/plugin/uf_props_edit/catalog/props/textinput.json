@@ -9,7 +9,7 @@
   "sourceNodeId": "c476fca03f9b4c73a4f76dcca39b358b",
   "instanceCount": 3,
   "kind": "props",
-  "count": 11,
+  "count": 12,
   "props": [
     {
       "name": "disabled",
@@ -137,6 +137,13 @@
       "value": false,
       "enabled": true,
       "_description": "Pre-fills the field from bound data when the screen loads rather than starting empty."
+    },
+    {
+      "name": "mask",
+      "_label": "Mask",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
     }
   ]
 }

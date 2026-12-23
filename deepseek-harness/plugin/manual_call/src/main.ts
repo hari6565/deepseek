@@ -22,7 +22,7 @@ export interface Config {
 }
 
 export const Config: Schema<Config> = Schema.object({
-  toolPattern: Schema.string().default('^(humantoai|skeleton_maker|uf_|a2ui)'),
+  toolPattern: Schema.string().default('^(humantoai|skeleton_maker|screenshot_to_ui|uf_|a2ui)'),
   maxRunMs: Schema.number().default(0),
 })
 

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Screen } from './catalog.ts'
+import { toVarName } from '../../uf_body_new/src/builders/var-name.ts'
 
 // Turns the model's compact screen ("Name as a <type> type" strings) into the richer
 // humantoai result every consumer receives: each group and control gets its own
@@ -60,13 +61,13 @@ export function enrichScreen(screen: Screen): EnrichedScreen {
       const k = toKey(field)
       // A label gets "label" appended, and the first text of a group is its "headline"
       // (the same two rules skeleton_maker applies).
-      const nodeName = type === 'label' ? `${k}label` : type === 'text' && index === 0 ? 'headline' : k
+      const nodeName = toVarName(type === 'label' ? `${k}label` : type === 'text' && index === 0 ? 'headline' : k, type)
       return { nodeId: freshId(), nodeType: type, nodeLabel: toWords(field), nodeName, mapper: [], events: {} }
     })
     children[key] = {
       nodeId: freshId(),
       nodeType: 'group',
-      nodeName: group.name,
+      nodeName: toVarName(group.name, 'group'),
       ...(group.nodeGroupType ? { nodeGroupType: group.nodeGroupType } : {}),
       mapper: [],
       events: {},

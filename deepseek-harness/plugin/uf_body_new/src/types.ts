@@ -24,6 +24,7 @@ export const LEAF_NODE_TYPES = [
   'piechart', 'barchart', 'linechart',
   'text_to_speech', 'speech_to_text',
   'customwidget',
+  'mobilenumberinput', 'agentresponserenderer', 'processingtimeline', 'tabs',
 ] as const
 
 export const ALL_NODE_TYPES = [...CONTAINER_NODE_TYPES, ...LEAF_NODE_TYPES] as const
@@ -50,6 +51,10 @@ export interface InputNode {
   nodeParent?: string
   nodeGroupType: GroupType
   grid: NodeGrid
+  /** Prop values chosen for this node (name -> value), applied over the catalog defaults. */
+  props?: Record<string, unknown>
+  /** Alignment / tooltip chosen for this node, written into the grid's "commonprops". */
+  commonprops?: Record<string, unknown>
   children?: InputNode[]
 }
 

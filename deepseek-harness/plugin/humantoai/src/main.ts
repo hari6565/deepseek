@@ -12,6 +12,9 @@ import { addModePrompt, extractPlacements, findLatestHumantoaiFile, loadExisting
 import type { Existing, Placement } from './add.ts'
 import { PLAN_SYSTEM_PROMPT, findPlan, parsePlan, pickScreens, savePlan } from './plan.ts'
 import type { AppPlan } from './plan.ts'
+import { applyValues, componentsOf, copyToSkeleton, describeChanges, fillPrompt, setClassNames, worthFilling } from './props.ts'
+import type { Change } from './props.ts'
+import { ACCENTS, applyTheme, themeFrom, themeOf } from './theme.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -34,6 +37,8 @@ export interface Config {
   maxAttempts: number
   /** How many times to feed validation errors back to the model for a corrected answer. */
   maxRepairAttempts: number
+  /** After generating or adding components, ask the model once more for their prop values (options, placeholder ...). */
+  fillProps: boolean
   /** Base folder. Files go to <tempDir>/<application>/humantoai/, e.g. <tempDir>/user_registration_form/humantoai/. */
   tempDir: string
 }
@@ -48,6 +53,7 @@ export const Config: Schema<Config> = Schema.object({
   maxTokens: Schema.number().default(4096),
   maxAttempts: Schema.number().default(3),
   maxRepairAttempts: Schema.number().default(2),
+  fillProps: Schema.boolean().default(true),
   tempDir: Schema.string().default('D:/deepseekgitcode/deepseek-harness/plugin/_tempFiles_'),
 })
 
@@ -185,11 +191,14 @@ function renderResult(_args: unknown, value: unknown) {
   const groups = Object.entries(v.children ?? {})
   const controls = groups.reduce((n, [, g]) => n + (g.children?.length ?? 0), 0)
   const notes: string[] = []
+  const filled = value as { values?: Change[], valuesNote?: string }
+  if (filled.values?.length) notes.push(`Property values set:\n${describeChanges(filled.values)}\n`)
+  if (filled.valuesNote) notes.push(`Property values were left at their defaults (${filled.valuesNote}); humantoai_props can set them later.`)
   if (v.reused) notes.push(`This application already exists (folder "${String(v.application)}"), so its saved file is reused: no model call and no new file. To rebuild it from scratch, call again with regenerate=true.`)
   if (v.regenerated) notes.push(`Rebuilt the existing application "${String(v.application)}" and replaced its saved file (no extra file was created).`)
   for (const [k, labels] of Object.entries(v.extendedGroups ?? {})) notes.push(`Added ${labels.map(l => `"${l}"`).join(', ')} to the existing group "${k}".`)
   if (v.addedGroups?.length) notes.push(`Added new group(s): ${v.addedGroups.join(', ')}.`)
-  if (notes.length && !v.reused && !v.regenerated) notes.push('Everything else is unchanged (same nodeIds, types and names).')
+  if ((v.extendedGroups || v.addedGroups) && !v.reused && !v.regenerated) notes.push('Everything else is unchanged (same nodeIds, types and names).')
   return [{
     type: 'text' as const,
     text: `${notes.length ? `${notes.join(' ')}\n` : ''}humantoai result saved to ${String(v.filePath)} (${String(groups.length)} groups, ${String(controls)} controls: `
@@ -199,6 +208,43 @@ function renderResult(_args: unknown, value: unknown) {
 }
 
 export function apply(ctx: Context, config: Config) {
+  /** A saved screen to change in place; save() also updates its skeleton when that one is current. */
+  function openScreen(file: string) {
+    const source = loadExisting(file).source ?? file
+    const screen = JSON.parse(readFileSync(source, 'utf8')) as unknown
+    const skeleton = join(dirname(dirname(source)), 'skeleton_maker', basename(source))
+    // An older skeleton is out of date (components were added): leave it, skeleton_maker rebuilds it with the changes.
+    const current = existsSync(skeleton) && statSync(skeleton).mtimeMs >= statSync(source).mtimeMs
+    const save = (): void => {
+      writeFileSync(source, JSON.stringify(screen, null, 2))
+      if (!current) return
+      const tree = JSON.parse(readFileSync(skeleton, 'utf8')) as unknown
+      copyToSkeleton(screen, tree)
+      const look = themeOf(screen)
+      if (look) applyTheme(tree, screen, look)
+      writeFileSync(skeleton, JSON.stringify(tree, null, 2)) // after the screen, so it stays the newer file
+    }
+    return { source, screen, save, skeletonPath: current ? skeleton : undefined }
+  }
+
+  /** One model call for prop values; a reply that is not JSON is asked for once more. Writes them onto `screen`. */
+  async function setValues(screen: unknown, request: string, onlyIds: Set<string> | undefined, model: string | undefined, signal: AbortSignal) {
+    // Without onlyIds this is the user's own change request: offer every prop of every component and group.
+    const everyProp = onlyIds === undefined
+    const components = componentsOf(screen, onlyIds, everyProp)
+    const conversation: ChatMessage[] = [{ role: 'user', content: fillPrompt(components, request, everyProp) }]
+    for (let round = 1; ; round++) {
+      const raw = await complete(config, model ?? config.model, conversation, signal)
+      try {
+        const reply: unknown = JSON.parse(extractJsonObject(raw))
+        return applyValues(screen, reply)
+      } catch (cause) {
+        if (round >= 2) throw new Error(`the model's answer was not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
+        conversation.push({ role: 'assistant', content: raw }, { role: 'user', content: 'Reply with the JSON object only.' })
+      }
+    }
+  }
+
   /** One model round-trip loop. `existing` set = ADD MODE (merge into that application), else a brand-new screen. */
   async function generate(args: GenerateArgs, exec: ExecCtx, existing?: Existing, replaceFile?: { file: string, folder: string }) {
     const targetModel = args.model ?? config.model
@@ -251,9 +297,27 @@ export function apply(ctx: Context, config: Config) {
           filePath = join(dir, `${runIdOf(screen)}.json`)
         }
         writeFileSync(filePath, JSON.stringify(screen, null, 2))
+        // Second step: values for the (new) components. The screen is already saved, so a failure here is only a note.
+        let values: { values?: Change[], valuesNote?: string } = {}
+        if (config.fillProps) {
+          const known = new Set(existing ? componentsOf(existing.screen).map(c => c.nodeId) : [])
+          const fresh = componentsOf(screen).filter(c => !known.has(c.nodeId))
+          if (worthFilling(fresh, args.prompt)) {
+            try {
+              const filled = await setValues(screen, args.prompt, new Set(fresh.map(c => c.nodeId)), args.model, exec.signal)
+              if (filled.changes.length) {
+                writeFileSync(filePath, JSON.stringify(screen, null, 2))
+                values = { values: filled.changes }
+              }
+            } catch (cause) {
+              if (exec.signal.aborted) throw cause
+              values = { valuesNote: (cause instanceof Error ? cause.message : String(cause)).slice(0, 200) }
+            }
+          }
+        }
         return merged
-          ? { ...screen, filePath, addedGroups: merged.addedKeys, extendedGroups: merged.extended }
-          : { ...screen, filePath, ...(replaceFile ? { regenerated: true, application: replaceFile.folder } : {}) }
+          ? { ...screen, ...values, filePath, addedGroups: merged.addedKeys, extendedGroups: merged.extended }
+          : { ...screen, ...values, filePath, ...(replaceFile ? { regenerated: true, application: replaceFile.folder } : {}) }
       }
       if (round === maxRounds) {
         throw new Error(
@@ -372,6 +436,161 @@ export function apply(ctx: Context, config: Config) {
     output: { schema: { type: 'json' }, render: renderResult },
     execute: (args, exec) => generate(args, exec, loadExisting(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))),
   }))
+  ctx.tools.register(defineTool({
+    name: 'humantoai_beautify',
+    description:
+      'IMPROVE THE LOOK of a screen that is already built. Use it for "give better UI", "make it look good", "improve the design", '
+      + '"style this screen", "make it dark / green". Applies a ready-made Tailwind theme (cards, spacing colours, headings, inputs, '
+      + 'buttons) and creates the new preview itself: no further tool calls are needed. Components, sizes and positions do not change. '
+      + 'For exact classes on one component use humantoai_style.',
+    parameters: {
+      prompt: { type: 'string', required: true, description: 'What the user said, e.g. "give better UI" or "better UI in green, dark".' },
+      application: { type: 'string', description: 'Optional application name. Omit to use the screen built most recently.' },
+      screen: { type: 'string', description: 'Optional screen name, for an application with several screens. With "application".' },
+      allScreens: { type: 'boolean', description: 'true = style every built screen of "application".' },
+      accent: { type: 'string', description: `Optional main colour: ${ACCENTS.join(', ')}. Default: taken from the prompt, else indigo.` },
+      remove: { type: 'boolean', description: 'true = take the theme off again (classes set by hand stay).' },
+      filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
+    },
+    output: {
+      schema: { type: 'json' },
+      render: (_args, value) => {
+        const v = value as { theme?: string, screens?: Array<{ screen: string, styled?: number, previewUrl?: string, error?: string }>, untouched?: string[] }
+        const lines = (v.screens ?? []).map(r => (r.error
+          ? `- ${r.screen}: failed (${r.error.slice(0, 200)})`
+          : `- ${r.screen}: ${String(r.styled)} elements styled${r.previewUrl ? ` -> ${r.previewUrl}` : ''}`))
+        const rest = v.untouched?.length
+          ? `\nNOT changed (say so; call again with allScreens=true to style them too): ${v.untouched.join(', ')}`
+          : ''
+        return [{ type: 'text', text: `${String(v.theme)}:\n${lines.join('\n')}${rest}\nGive the user only the links above, exactly as written.` }]
+      },
+    },
+    async execute(args, exec) {
+      let files: string[]
+      if (args.allScreens) {
+        if (!args.application) throw new Error('humantoai_beautify: allScreens needs "application".')
+        const appDir = join(config.tempDir, appSlug(args.application))
+        files = existsSync(appDir)
+          ? readdirSync(appDir).flatMap(dir => findScreenFile(args.application!, dir)?.file ?? [])
+          : []
+        if (!files.length) throw new Error(`humantoai_beautify: no built screens under ${appDir}.`)
+      } else files = [args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen)]
+
+      const theme = args.remove ? null : themeFrom(args.prompt, args.accent)
+      const screens: Array<Record<string, unknown>> = []
+      for (const file of files) {
+        if (exec.signal.aborted) throw new Error('humantoai_beautify: cancelled')
+        const opened = openScreen(file)
+        const screenName = basename(dirname(dirname(opened.source)))
+        try {
+          // Remember the choice on the screen itself: skeleton_maker re-applies it after later changes.
+          const saved = opened.screen as Record<string, unknown>
+          if (theme) saved.uiTheme = theme
+          else delete saved.uiTheme
+          writeFileSync(opened.source, JSON.stringify(saved, null, 2))
+          // Out of date or never built: build the skeleton first, then style it.
+          const skeleton = opened.skeletonPath
+            ?? String((await step('skeleton_maker_generate', { filePath: opened.source }, exec.signal)).filePath)
+          const tree = JSON.parse(readFileSync(skeleton, 'utf8')) as unknown
+          const styled = applyTheme(tree, opened.screen, theme)
+          writeFileSync(skeleton, JSON.stringify(tree, null, 2))
+          const body = await step('uf_body_new_generate', { filePath: skeleton }, exec.signal)
+          const pv = await step('uf_preview_new_generate', { nodedata: body.filePath, prompt: args.prompt }, exec.signal)
+          screens.push({ screen: screenName, styled, ...(pv.previewUrl ? { previewUrl: pv.previewUrl } : {}) })
+        } catch (cause) {
+          if (exec.signal.aborted) throw cause
+          screens.push({ screen: screenName, error: cause instanceof Error ? cause.message : String(cause) })
+        }
+      }
+      // Name the screens left alone, so the answer cannot claim the whole application was restyled.
+      // <app>/<screen>/humantoai/x.json has sibling screens; a single screen (<app>/humantoai/x.json) has none.
+      const screenDir = dirname(dirname(files[0]!))
+      const appDir = dirname(screenDir)
+      const done = new Set(screens.map(r => r.screen))
+      const single = join(config.tempDir, basename(screenDir)) === join(screenDir)
+      const untouched = args.allScreens || single
+        ? []
+        : readdirSync(appDir).filter(dir => !done.has(dir) && existsSync(join(appDir, dir, 'humantoai')))
+      return { theme: theme ? `Theme applied (${theme.accent}${theme.dark ? ', dark' : ''})` : 'Theme removed', screens, untouched }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'humantoai_style',
+    description:
+      'NEVER use this to align, arrange or move components ("same line", "same row", "same column", "side by side"): '
+      + 'call skeleton_maker_edit for that, it changes the grid numbers. This tool only '
+      + 'SET TAILWIND CSS CLASSES (grid.classNames) on a component, a group or the whole screen of a screen that already exists, exactly as '
+      + 'the user typed them ("!" is added to every class automatically), e.g. "give the Save button !bg-red-400" or "add classes p-4 rounded-xl to formgroup". No model call, nothing '
+      + 'else changes. Only for classes the user named: never invent them. For "give better UI" / "make it look good" use humantoai_beautify. '
+      + 'Width and height classes (w-*, h-*, min-*, max-*) are ignored, and on groups / the screen also flex, grid and gap: '
+      + 'the grid decides size and position (change them with skeleton_maker_edit). '
+      + 'Then run uf_body_new_generate with the returned "skeletonPath", then uf_preview_new_generate (file paths only).',
+    parameters: {
+      component: { type: 'string', required: true, description: 'Label or name of the component or group, e.g. "Save" or "formgroup"; "screen" for the whole screen.' },
+      classNames: { type: 'string', required: true, description: 'The Tailwind classes exactly as typed, e.g. "!bg-red-400 rounded-xl". Empty string removes them.' },
+      add: { type: 'boolean', description: 'true = add to the classes it already has. Default: replace them.' },
+      application: { type: 'string', description: 'Optional application name. Omit to use the one built most recently.' },
+      screen: { type: 'string', description: 'Optional screen name, for an application with several screens. With "application".' },
+      filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
+    },
+    output: {
+      schema: { type: 'json' },
+      render: (_args, value) => {
+        const v = value as { filePath?: string, skeletonPath?: string, styled?: string[] }
+        const next = v.skeletonPath
+          ? `Next: call uf_body_new_generate with filePath = "${v.skeletonPath}", then uf_preview_new_generate with the filePath it returns.`
+          : `Next: call skeleton_maker_generate with filePath = "${String(v.filePath)}", then uf_body_new_generate and uf_preview_new_generate.`
+        return [{ type: 'text', text: `Classes set:\n${(v.styled ?? []).join('\n')}\n${next}` }]
+      },
+    },
+    async execute(args, exec) {
+      const file = openScreen(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))
+      const styled = setClassNames(file.screen, args.component, args.classNames, args.add === true)
+      exec.signal.throwIfAborted()
+      file.save()
+      return { filePath: file.source, styled, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'humantoai_props',
+    description:
+      'SET ANY PROPERTY of any component or group on a screen that already exists (button style, icon, pin, disabled, options, '
+      + 'table settings, chart title, tooltip ...), e.g. "make Gender multi select with options male, female, '
+      + 'other", "disable the Remarks text area", "add a tooltip on Save", "set the volume slider from 0 to 50", "progress theme danger at 80". '
+      + 'Pass the user\'s words as-is in "prompt". No component is added, removed or moved. Then run uf_body_new_generate with the returned '
+      + '"skeletonPath", then uf_preview_new_generate (file paths only). To ADD components use humantoai_add; for size/position use skeleton_maker_edit.',
+    parameters: {
+      prompt: { type: 'string', required: true, description: 'The property change, exactly as the user said it.' },
+      application: { type: 'string', description: 'Optional application name. Omit to use the one built most recently.' },
+      screen: { type: 'string', description: 'Optional screen name, for an application with several screens. With "application".' },
+      filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
+      model: { type: 'string', description: 'Optional model name override.' },
+    },
+    output: {
+      schema: { type: 'json' },
+      render: (_args, value) => {
+        const v = value as { filePath?: string, skeletonPath?: string, values?: Change[], ignored?: string[] }
+        const next = v.skeletonPath
+          ? `Next: call uf_body_new_generate with filePath = "${v.skeletonPath}", then uf_preview_new_generate with the filePath it returns.`
+          : `Next: call skeleton_maker_generate with filePath = "${String(v.filePath)}", then uf_body_new_generate and uf_preview_new_generate.`
+        return [{
+          type: 'text',
+          text: v.values?.length
+            ? `Property values set in ${String(v.filePath)}:\n${describeChanges(v.values)}${v.ignored?.length ? `\nNot applicable, ignored: ${v.ignored.join(', ')}.` : ''}\n${next}`
+            : `Nothing was changed${v.ignored?.length ? ` (not applicable: ${v.ignored.join(', ')})` : ''}. Name the component and the property to change.`,
+        }]
+      },
+    },
+    async execute(args, exec) {
+      const file = openScreen(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))
+      const { changes, ignored } = await setValues(file.screen, args.prompt, undefined, args.model, exec.signal)
+      if (changes.length) file.save()
+      return { filePath: file.source, values: changes, ignored, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
+    },
+  }))
+
   // --- multi-screen applications: plan the screens, then build each one into <application>/<screen>/ ---------------
   type ToolRunner = (e: { callId: string, name: string, arguments: unknown, signal: AbortSignal }) => Promise<{
     isError: boolean

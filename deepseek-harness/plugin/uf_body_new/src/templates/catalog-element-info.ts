@@ -251,7 +251,18 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         ]
-      }
+      },
+      {
+        "name": "chartType",
+        "_label": "Chart Type",
+        "_type": "select",
+        "selectionList": [
+          "category",
+          "transaction-volume"
+        ],
+        "value": "category",
+        "enabled": true
+      },
     ],
     hasEvents: true,
     hasValidation: false
@@ -526,7 +537,21 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         }
-      }
+      },
+      {
+        "name": "checkedValue",
+        "_label": "Value to Send when Checked",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "uncheckedValue",
+        "_label": "Value to Send when Unchecked",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
     ],
     hasEvents: true,
     hasValidation: false
@@ -3057,7 +3082,14 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         }
-      }
+      },
+      {
+        "name": "renderOnLoad",
+        "_label": "Render On Load",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
     hasEvents: true,
     hasValidation: false
@@ -3185,7 +3217,13 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             enabled: true
           }
         }
-      }
+      },
+      {
+        "name": "isRequired",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
     hasEvents: false,
     hasValidation: false
@@ -3426,7 +3464,14 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         _type: 'boolean',
         value: false,
         enabled: true
-      }
+      },
+      {
+        "name": "mask",
+        "_label": "Mask",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
     hasEvents: true,
     hasValidation: true
@@ -3746,5 +3791,498 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
     ],
     hasEvents: false,
     hasValidation: false
-  }
+  },
+  mobilenumberinput: {
+    source: 'catalog',
+    component: 'MobileNumberInput',
+    props: [
+      {
+        "name": "label",
+        "_label": "Label",
+        "_type": "text",
+        "value": "Mobile number",
+        "enabled": true
+      },
+      {
+        "name": "required",
+        "_label": "Required",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
+      {
+        "name": "defaultCountry",
+        "_label": "Default Country",
+        "_type": "text",
+        "value": "IN",
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_label": "Enable Header Text",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_label": "Header Text",
+              "_type": "text",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_label": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "top",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+    hasEvents: true,
+    hasValidation: false,
+  },
+  agentresponserenderer: {
+    source: 'catalog',
+    component: 'AgentResponseRenderer',
+    props: [
+      {
+        "name": "showOnlyFinal",
+        "_label": "Show Only Final",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      }
+    ],
+    hasEvents: false,
+    hasValidation: false,
+  },
+  processingtimeline: {
+    source: 'catalog',
+    component: 'ProcessingTimeLine',
+    props: [
+      {
+        "name": "Title",
+        "_label": "Title Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "SubTitle",
+        "_label": "Sub Title Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "keyValue": {
+          "name": "keyValue",
+          "_label": "keyValue",
+          "_type": "array",
+          "items": [
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "success",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Success",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#16a34a",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdCheck",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "completed",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Completed",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#16a34a",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdCheck",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "failed",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Failed",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#dc2626",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdClose",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "error",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Error",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#dc2626",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdClose",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "pending",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Pending",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#d97706",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAccessTime",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "inprogress",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "In progress",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#2563eb",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAutorenew",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "running",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Running",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#2563eb",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAutorenew",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "skipped",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Skipped",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#9ca3af",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": null,
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "FilterBy",
+        "_label": "Filter By Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "initialLoad",
+        "_label": "Initial Load",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_label": "Enable Header Text",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_label": "Header Text",
+              "_type": "text",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_label": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "top",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+    hasEvents: true,
+    hasValidation: false,
+  },
+  tabs: {
+    source: 'catalog',
+    component: 'Tabs',
+    props: [
+      {
+        "name": "direction",
+        "_type": "select",
+        "selectionList": [
+          "horizontal",
+          "vertical"
+        ],
+        "value": "horizontal",
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_type": "string",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+    hasEvents: true,
+    hasValidation: false,
+  },
 }

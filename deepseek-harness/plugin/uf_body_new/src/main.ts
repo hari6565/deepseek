@@ -8,6 +8,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
+import { toVarName } from './builders/var-name.ts'
+import { fillStaticOptions } from './builders/static-options.ts'
+import { fitTextVariants } from './builders/text-variant.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
 import { buildNds } from './builders/nds.builder.ts'
 import { buildNdu } from './builders/ndu.builder.ts'
@@ -41,6 +44,14 @@ export interface GenerateJsonResult {
   UO: unknown
 }
 
+/** Root keeps its empty name; every other node's name is made variable-like (see builders/var-name.ts). */
+function normalizeNames(node: InputNode): void {
+  for (const child of node.children ?? []) {
+    child.nodeName = toVarName(child.nodeName, child.nodeType)
+    normalizeNames(child)
+  }
+}
+
 /**
  * The expanded-catalog counterpart to uf_body: derives the five downstream
  * artifacts from a uf_skeleton_new_generate skeleton. Unlike uf_body, the
@@ -50,6 +61,12 @@ export interface GenerateJsonResult {
  */
 function generate(body: unknown, afk: Config): GenerateJsonResult {
   const root: InputNode = validateRequest(body)
+  // names that break the variable rules (a tree from another source) are fixed before anything is built from them
+  normalizeNames(root)
+  // a static dropdown / combobox shows options that fit its name, not the catalog's sample entries
+  fillStaticOptions(root)
+  // a text's font size follows the rows and columns it was given
+  fitTextVariants(root)
 
   const walked = walkTree(root)
   const walkedForUfs = walkTree(root, { sortChildrenByGrid: true })

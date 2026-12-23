@@ -7,4 +7,4 @@
     - id: manual_call
       name: 'D:/deepseekgitcode/deepseek-harness/plugin/manual_call/src/main.ts'
       config:
-        toolPattern: '^(humantoai|skeleton_maker|uf_|a2ui)'
+        toolPattern: '^(humantoai|skeleton_maker|screenshot_to_ui|uf_|a2ui)'

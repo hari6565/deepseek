@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { alignNodes, parseAlign } from './align.ts'
+import type { AlignRequest } from './align.ts'
 import { checkTree } from './build.ts'
 import type { GridPos, NodeTreeResult, SkeletonNode } from './build.ts'
 import { complete, parseJson } from './layout-ai.ts'
@@ -15,7 +17,7 @@ type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** One layout edit, remembered in the skeleton file so it survives a re-layout of the group it sits in. */
-export interface SavedEdit { node: string, columnStart: number, columnEnd: number, rows: number }
+export interface SavedEdit { node: string, columnStart: number, columnEnd: number, rows: number, align?: AlignRequest }
 
 export interface LoadedSkeleton {
   result: NodeTreeResult
@@ -176,8 +178,10 @@ export interface AppliedEdit {
   node: string
   label: string
   group: string
-  before: { columnStart: number, columnEnd: number, rows: number }
-  after: { columnStart: number, columnEnd: number, rows: number }
+  before: { columnStart: number, columnEnd: number, rows: number, rowStart?: number }
+  after: { columnStart: number, columnEnd: number, rows: number, rowStart?: number }
+  /** Set when the component was part of a "same row / same column" instruction. */
+  align?: AlignRequest
 }
 
 export interface EditOutcome {
@@ -297,6 +301,12 @@ export async function editSkeleton(cfg: LayoutConfig, loaded: LoadedSkeleton, in
   const root = loaded.result.nodeTree[0]
   const targets = targetsOf(root)
   if (targets.length === 0) throw new Error('skeleton_maker_edit: the screen has no positioned components to edit.')
+  // "same row / same column" is computed exactly, without the model (it cannot move rows)
+  const align = parseAlign(instruction, root)
+  if (align) {
+    const aligned = alignNodes(loaded.result, align)
+    return { ...aligned, summary: `placed ${String(align.nodes.length)} components in the same ${align.mode}` }
+  }
   const baseline = new Set(checkTree(loaded.result))
   const conversation: ChatMessage[] = [
     { role: 'system', content: EDIT_SYSTEM_PROMPT },
@@ -350,6 +360,8 @@ export function editedRunId(result: NodeTreeResult): string {
 /** The edit list after one more skeleton_maker_edit: the newest edit per component wins. */
 export function mergeSavedEdits(previous: SavedEdit[], applied: AppliedEdit[]): SavedEdit[] {
   const next = new Map(previous.map(e => [e.node, e]))
-  for (const a of applied) next.set(a.node, { node: a.node, columnStart: a.after.columnStart, columnEnd: a.after.columnEnd, rows: a.after.rows })
+  for (const a of applied) {
+    next.set(a.node, { node: a.node, columnStart: a.after.columnStart, columnEnd: a.after.columnEnd, rows: a.after.rows, ...(a.align ? { align: a.align } : {}) })
+  }
   return [...next.values()]
 }

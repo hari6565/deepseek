@@ -1,6 +1,7 @@
 import type { InputNode, WalkNode } from '../types.ts'
+import { importantClasses } from './important.ts'
 import { versionTagFor } from '../templates/appearance.templates.ts'
-import { buildDataBlock, CANVAS_STYLE, gridToMeta, resolveGroupType } from './common.ts'
+import { buildDataBlock, CANVAS_STYLE, gridToMeta, resolveGroupType, commonPropsFor } from './common.ts'
 
 const CANVAS_COLUMN_COUNT = 24
 
@@ -46,7 +47,7 @@ function buildRootEntry(root: InputNode): Record<string, unknown> {
     T_parentId: 'root',
     children: (root.children ?? []).map((c) => c.nodeId),
     data: buildDataBlock(root, 'group'),
-    grid: { style: CANVAS_STYLE, classNames: '' },
+    grid: { style: CANVAS_STYLE, classNames: importantClasses(root.grid.classNames, true), commonprops: commonPropsFor(root) },
     property: {
       name: '',
       nodeType: root.nodeType,
@@ -67,10 +68,10 @@ function buildEntry(w: WalkNode, firstColumnSeenFor: Set<string>): Record<string
   const isContainer = Boolean(node.children)
   const groupType = resolveGroupType(node, inheritedGroupType)
 
-  const gridBlock: Record<string, unknown> = { style: isContainer ? CANVAS_STYLE : {}, classNames: '' }
+  const gridBlock: Record<string, unknown> = { style: isContainer ? CANVAS_STYLE : {}, classNames: importantClasses(node.grid.classNames, isContainer) }
   // Matches buildGridBlock (used by NDS/UFS) -- NDU builds its grid block
   // separately and would otherwise miss this (see uf_body's own fix).
-  if (node.nodeType === 'label') gridBlock.commonprops = { contentAlign: 'left' }
+  gridBlock.commonprops = commonPropsFor(node)
 
   // versionTagFor() is undefined for types with no verified "TRL:..." string
   // (checkbox, datepicker, dropdown, ...). Leave the key OUT in that case, like

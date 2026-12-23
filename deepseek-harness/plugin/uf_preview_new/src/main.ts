@@ -178,6 +178,19 @@ function screenTitle(previewFile: string): string | undefined {
   return folder.split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
+/**
+ * The bundler flag of the app's own "dev" script. It has to be passed on: under the default (webpack) bundler the
+ * preview app's pdfjs-dist crashes in the browser and no preview page opens at all.
+ */
+export function bundlerFlags(appCwd: string): string[] {
+  try {
+    const script = (JSON.parse(readFileSync(path.join(appCwd, "package.json"), "utf8")) as { scripts?: { dev?: unknown } }).scripts?.dev;
+    return typeof script === "string" ? script.match(/--(?:turbopack|turbo|webpack)\b/g) ?? [] : [];
+  } catch {
+    return [];
+  }
+}
+
 export const name = "uf_preview_new";
 export const inject = ["tools"];
 
@@ -387,10 +400,11 @@ export function apply(ctx: Context, config: Config) {
         // The app may already be running (e.g. started by hand during
         // development) -- probe first so we don't spawn a doomed duplicate
         // that just fails with EADDRINUSE on config.appPort.
+        // Any answer counts: the app may well reject a bare GET (it wants an id) and still be running.
         const alreadyRunning = await fetch(
           `${previewAppUrl}/next-api/preview`,
         ).then(
-          (r) => r.ok,
+          () => true,
           () => false,
         );
         if (disposed) return;
@@ -402,7 +416,7 @@ export function apply(ctx: Context, config: Config) {
         }
         // -p makes config.appPort authoritative regardless of what the
         // app's own "dev" script in package.json hardcodes.
-        proc = spawn("npx", ["next", "dev", "-p", String(config.appPort)], {
+        proc = spawn("npx", ["next", "dev", "-p", String(config.appPort), ...bundlerFlags(config.appCwd)], {
           cwd: config.appCwd,
           shell: true,
           stdio: ["ignore", "pipe", "pipe"],

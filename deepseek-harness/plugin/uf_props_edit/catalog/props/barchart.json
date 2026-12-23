@@ -9,7 +9,7 @@
   "sourceNodeId": "792d06e73e8749cda0e707ffba93cc09",
   "instanceCount": 1,
   "kind": "props",
-  "count": 4,
+  "count": 5,
   "props": [
     {
       "name": "enableHeaderText",
@@ -87,6 +87,17 @@
         }
       ],
       "_description": "Ordered colour palette for the bar series; the first entry colours the first series, and so on."
+    },
+    {
+      "name": "chartType",
+      "_label": "Chart Type",
+      "_type": "select",
+      "selectionList": [
+        "category",
+        "transaction-volume"
+      ],
+      "value": "category",
+      "enabled": true
     }
   ]
 }

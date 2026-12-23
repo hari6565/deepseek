@@ -1,0 +1,51 @@
+{
+  "nodeKey": "tabs",
+  "nodeType": "tabs",
+  "nodeGroupType": "group",
+  "component": "Tabs",
+  "frameWork": "Nextjs",
+  "frameWorkVersion": "14.2.3",
+  "nodeVersion": "v1",
+  "kind": "props",
+  "count": 2,
+  "props": [
+    {
+      "name": "direction",
+      "_type": "select",
+      "selectionList": [
+        "horizontal",
+        "vertical"
+      ],
+      "value": "horizontal",
+      "enabled": true
+    },
+    {
+      "name": "enableHeaderText",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Header Text",
+            "_type": "string",
+            "value": "",
+            "enabled": true
+          },
+          "position": {
+            "name": "Header Position",
+            "_type": "select",
+            "selectionList": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ],
+            "value": "",
+            "enabled": true
+          }
+        }
+      }
+    }
+  ]
+}

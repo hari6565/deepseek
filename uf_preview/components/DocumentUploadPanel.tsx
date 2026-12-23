@@ -42,6 +42,10 @@ type DocumentUploadPanelProps = {
   needTooltip?: boolean
   fillContainer?: boolean
   contentAlign?: ContentAlign
+  // validation
+  validationState?: 'valid' | 'invalid'
+  errorMessage?: string
+  require?: boolean
 }
 
 // ── Icon resolver ─────────────────────────────────────────────────────────────
@@ -152,7 +156,10 @@ const DocumentUploadPanel = ({
   tooltipProps,
   needTooltip = false,
   fillContainer = true,
-  contentAlign = 'center'
+  contentAlign = 'center',
+  validationState,
+  errorMessage,
+  require = false
 }: DocumentUploadPanelProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFiles>([])
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
@@ -160,6 +167,14 @@ const DocumentUploadPanel = ({
   const { theme } = useGlobal()
   const isDark = theme === 'dark' || theme === 'dark-hc'
   const showToast = useInfoMsg()
+  const isInvalid = validationState === 'invalid'
+
+  // Show danger toast when validation fails — mirrors Checkbox's validationState useEffect
+  useEffect(() => {
+    if (isInvalid && errorMessage) {
+      showToast(errorMessage, 'danger')
+    }
+  }, [isInvalid, errorMessage])
 
   useEffect(() => {
     if (!isMounted.current) {
@@ -271,12 +286,14 @@ const handleRemoveFile = (
   const panelBg = isDark
     ? 'bg-gray-900 text-gray-100'
     : 'bg-white text-gray-800'
+  // Red is reserved for the invalid state; an idle or successfully filled card stays neutral,
+  // otherwise a completed upload looks exactly like a validation failure.
   const cardIdle = isDark
-    ? 'border-gray-600 bg-gray-800/50 hover:border-red-500 hover:bg-gray-800/80'
-    : 'border-gray-300 bg-gray-50 hover:border-red-400 hover:bg-red-50/20'
+    ? 'border-gray-600 bg-gray-800/50 hover:border-gray-500 hover:bg-gray-800/80'
+    : 'border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100/60'
   const cardFilled = isDark
-    ? 'border-red-600/60 bg-gray-800'
-    : 'border-red-300 bg-red-50/30'
+    ? 'border-gray-600 bg-gray-800'
+    : 'border-gray-300 bg-gray-50'
 
   const getFillClasses = () => {
     if (!fillContainer) return ''
@@ -299,7 +316,7 @@ const handleRemoveFile = (
 
   const panelElement = (
     <div
-      className={`flex flex-col gap-6 rounded-xl p-6 shadow-md ${panelBg} ${getFillClasses()} ${className}`}
+      className={`flex flex-col gap-6 rounded-xl p-6 shadow-md ${isInvalid ? 'border-2 border-red-500' : ''} ${panelBg} ${getFillClasses()} ${className}`}
     >
       {/* Header */}
       {(title || subtitle) && (
@@ -311,6 +328,9 @@ const handleRemoveFile = (
               }`}
             >
               {title}
+              {require && !headerText && (
+                <span className='ml-0.5 text-red-500'>*</span>
+              )}
             </h2>
           )}
           {subtitle && (
@@ -401,7 +421,9 @@ const handleRemoveFile = (
                       <div className='flex min-w-0 items-center gap-1.5'>
                         <IconComp
                           size={14}
-                          className='flex-shrink-0 text-red-500'
+                          className={`flex-shrink-0 ${
+                            isDark ? 'text-gray-400' : 'text-gray-500'
+                          }`}
                         />
                         <span
                           className={`truncate text-xs font-medium ${
@@ -470,6 +492,10 @@ const handleRemoveFile = (
         })}
       </div>
 
+      {isInvalid && errorMessage && (
+        <span className='text-xs text-red-500'>{errorMessage}</span>
+      )}
+
     </div>
   )
 
@@ -481,6 +507,7 @@ const handleRemoveFile = (
       headerPosition={headerPosition}
       className={className}
       fillContainer={fillContainer}
+      required={require}
     >
       {panelElement}
     </CommonHeaderAndTooltip>

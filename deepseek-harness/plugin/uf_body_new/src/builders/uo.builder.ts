@@ -63,7 +63,7 @@ function buildMappedData(root: InputNode, artifactName: string): Record<string, 
 function buildMappedRootNode(root: InputNode): Record<string, unknown> {
   return {
     nodeId: root.nodeId,
-    nodeName: root.nodeType,
+    nodeName: root.nodeType.toLowerCase(),
     nodeType: root.nodeType,
     parentId: 'root',
     path: 'root',

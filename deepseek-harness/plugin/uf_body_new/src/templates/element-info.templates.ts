@@ -16,6 +16,7 @@
 
 import type { GroupType, InputNode, NodeType } from '../types.ts'
 import { CATALOG_ELEMENT_INFO } from './catalog-element-info.ts'
+import { findField, writeValue } from '../builders/prop-fields.ts'
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -64,6 +65,21 @@ function genericElementInfo(nodeType: NodeType): Record<string, unknown> {
   }
 }
 
+interface PropEntry {
+  name?: string
+  value?: unknown
+  subSelection?: { _true?: { content?: { value?: unknown } } }
+}
+
+/** Writes the node's chosen values over the catalog defaults (names and shapes: builders/prop-fields.ts). */
+function applyValues(props: unknown[], values: Record<string, unknown>): void {
+  // Fields under a conditional prop go first (they switch it on), so an explicit on/off given by the user wins.
+  const entries = Object.entries(values)
+    .map(([name, value]) => ({ field: findField(props, name), value }))
+    .sort((a, b) => Number(Boolean(b.field?.activates)) - Number(Boolean(a.field?.activates)))
+  for (const { field, value } of entries) if (field) writeValue(field, value)
+}
+
 export function elementInfoFor(node: InputNode, groupType: GroupType): Record<string, unknown> {
   if (node.nodeType === 'Canvas') return canvasElementInfo()
 
@@ -81,6 +97,11 @@ export function elementInfoFor(node: InputNode, groupType: GroupType): Record<st
   } else if (node.nodeType === 'label') {
     const contentProp = props.find((p) => p.name === 'content')
     if (contentProp) contentProp.value = humanizeLabelContent(node.nodeLabel)
+  } else if (node.nodeType === 'checkbox' || node.nodeType === 'mobilenumberinput') {
+    // The text next to the box / above the number is the component's own name, not the catalog sample.
+    const textProp = props.find((p) => p.name === (node.nodeType === 'checkbox' ? 'content' : 'label'))
+    if (textProp) textProp.value = node.nodeLabel
   }
+  if (node.props) applyValues(props, node.props)
   return info
 }

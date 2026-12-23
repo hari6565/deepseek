@@ -4,6 +4,7 @@
 // dev-server process only -- not durable, not for multi-instance deployment.
 import { NextRequest, NextResponse } from 'next/server'
 import { previewStore } from '@/lib/previewStore'
+import { collectClasses } from '@/lib/previewClasses'
 
 export async function GET(
   request: Request,
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'body.code must be a non-empty string' }, { status: 400 })
   }
   previewStore.code[uuid] = code
+  collectClasses(code)
   if (typeof title === 'string' && title.trim()) previewStore.title[uuid] = title.trim()
   return NextResponse.json({ ok: true })
 }

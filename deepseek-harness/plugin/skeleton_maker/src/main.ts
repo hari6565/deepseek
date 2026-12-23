@@ -7,12 +7,15 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { buildNodeTree } from './build.ts'
 import type { LayoutPlan } from './build.ts'
 import { requestLayout } from './layout-ai.ts'
+import { parseAlign } from './align.ts'
 import { keepExistingLayout } from './merge.ts'
 import type { KeepReport } from './merge.ts'
 import { editSkeleton, findLatestSkeletonFile, loadSkeleton, mergeSavedEdits } from './edit.ts'
 import type { SavedEdit } from './edit.ts'
 import { parseInput } from './input.ts'
+import { applyTheme, themeOf } from '../../humantoai/src/theme.ts'
 import { appDirFromSource, loadScreen } from './resolve-input.ts'
+import { registerAlignRouting } from './route.ts'
 
 export const name = 'skeleton_maker'
 export const inject = ['tools']
@@ -67,6 +70,9 @@ export function runIdFromNodeIds(ids: string[]): string {
 }
 
 export function apply(ctx: Context, config: Config) {
+  // "Add User, Edit User and Refresh button in same line" reaches skeleton_maker_edit without the user naming it
+  registerAlignRouting(ctx, config.tempDir)
+
   ctx.tools.register(defineTool({
     name: 'skeleton_maker_generate',
     description:
@@ -174,6 +180,9 @@ export function apply(ctx: Context, config: Config) {
           layoutEdits = previous.edits.filter(e => exists.has(e.node) && !merged.report.dropped.includes(e.node))
         } catch { /* the old file is unreadable: the fresh layout stands */ }
       }
+      // A screen styled with "give better UI" keeps that look, new components included.
+      const theme = themeOf(loaded.screen)
+      if (theme) applyTheme(result, loaded.screen, theme)
       mkdirSync(dir, { recursive: true })
       writeFileSync(filePath, JSON.stringify(layoutEdits.length ? { ...result, layoutEdits } : result, null, 2))
       return { ...result, filePath, layout, ...(kept ? { kept } : {}) }
@@ -183,8 +192,10 @@ export function apply(ctx: Context, config: Config) {
   ctx.tools.register(defineTool({
     name: 'skeleton_maker_edit',
     description:
-      'EDIT the layout of a screen that is ALREADY BUILT, from a plain-language instruction, e.g. "edit the Receipt Upload width '
-      + 'little bit small", "make the Submit button wider", "center the Bank Name field". Pass the user\'s words as-is in "prompt". '
+      'THE tool for aligning components: "i need Add User, Edit User and Refresh button in same line", "same row", "same column", '
+      + '"side by side". Call it directly with the user\'s words (no need to read files first; never use CSS classes for this). '
+      + 'It also EDITS the layout of a screen that is ALREADY BUILT, from a plain-language instruction, e.g. "edit the Receipt Upload width '
+      + 'little bit small", "make the Submit button wider", "center the Bank Name field", "align Approve Selected, Reject Selected and View Details in the same row" (or same column). Pass the user\'s words as-is in "prompt". '
       + 'The tool finds the screen itself (the most recently built one, or the one named in "application"), asks the layout model '
       + 'only for new grid columns/rows of the component(s) named, and writes them into the application\'s skeleton file '
       + '(no extra file is created). Nothing else changes: ids, names, types, labels, mapper and events are kept. '
@@ -214,15 +225,16 @@ export function apply(ctx: Context, config: Config) {
         const v = value as {
           filePath?: string
           summary?: string
-          edits?: Array<{ label: string, group: string, before: { columnStart: number, columnEnd: number, rows: number }, after: { columnStart: number, columnEnd: number, rows: number } }>
+          edits?: Array<{ label: string, group: string, before: { columnStart: number, columnEnd: number, rows: number, rowStart?: number }, after: { columnStart: number, columnEnd: number, rows: number, rowStart?: number } }>
         }
         const lines = (v.edits ?? []).map((e) => {
           const parts: string[] = []
           if (e.before.columnStart !== e.after.columnStart || e.before.columnEnd !== e.after.columnEnd) {
             parts.push(`columns ${String(e.before.columnStart)}-${String(e.before.columnEnd)} -> ${String(e.after.columnStart)}-${String(e.after.columnEnd)}`)
           }
+          if (e.after.rowStart !== undefined && e.before.rowStart !== e.after.rowStart) parts.push(`row ${String(e.before.rowStart)} -> ${String(e.after.rowStart)}`)
           if (e.before.rows !== e.after.rows) parts.push(`height ${String(e.before.rows)} -> ${String(e.after.rows)} rows`)
-          return `- "${e.label}" (${e.group}): ${parts.join(', ')}`
+          return `- "${e.label}" (${e.group}): ${parts.join(', ') || 'already in place'}`
         })
         return [{
           type: 'text',
@@ -233,11 +245,12 @@ export function apply(ctx: Context, config: Config) {
     },
     async execute(args, exec) {
       const ready = config.apiUrl.trim() !== '' && config.model.trim() !== '' && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')
-      if (!ready) {
-        throw new Error('skeleton_maker_edit: needs the layout model. Set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml.')
-      }
       const source = args.filePath ?? findLatestSkeletonFile(config.tempDir, args.application, args.screen)
       const loaded = loadSkeleton(source)
+      // "same row / same column" needs no model; every other change does
+      if (!ready && !parseAlign(args.prompt, loaded.result.nodeTree[0])) {
+        throw new Error('skeleton_maker_edit: needs the layout model. Set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml.')
+      }
       const outcome = await editSkeleton(config, loaded, args.prompt, exec.signal)
       // The application keeps ONE skeleton file: the edit is written into it (same name, so later stages overwrite theirs too).
       const filePath = loaded.source

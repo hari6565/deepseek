@@ -1,0 +1,18 @@
+# Web/host overlay that mounts this plugin by absolute path. Add it to the other overlays:
+#   pnpm dsh web ... --patch ./plugin/screenshot_to_ui/src/cordis.yml
+# The preview step needs the uf_body_new and uf_preview_new overlays loaded as well.
+#
+# apiKey is a live credential -- replace the placeholder below with your own key. Never commit a real key.
+# Only the model below is called (no fallback). It must accept images.
+- insert:
+    - id: screenshot_to_ui
+      name: 'D:/deepseekgitcode/deepseek-harness/plugin/screenshot_to_ui/src/main.ts'
+      config:
+        apiUrl: 'https://openrouter.ai/api/v1'
+        apiKey: 'ggggggggggggggg'
+        model: 'google/gemma-4-31b-it:free'
+        temperature: 0
+        timeoutMs: 180000
+        maxTokens: 8192
+        maxAttempts: 3
+        retryDelayMs: 15000

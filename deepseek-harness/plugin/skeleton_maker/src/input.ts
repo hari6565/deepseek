@@ -14,6 +14,7 @@ export const NODE_TYPES = [
   'qrcode', 'avatar', 'icon', 'column', 'list', 'card', 'pivottable', 'timeline', 'treeviewer',
   'progress', 'progressbar', 'divider', 'jsonviewer', 'jsoneditor', 'xmlviewer', 'dynamicjsonform',
   'advancesearch', 'piechart', 'barchart', 'linechart', 'text_to_speech', 'speech_to_text', 'customwidget',
+  'mobilenumberinput', 'agentresponserenderer', 'processingtimeline', 'tabs',
 ] as const
 
 const NODE_TYPE_SET: ReadonlySet<string> = new Set(NODE_TYPES)
@@ -36,6 +37,11 @@ export interface Item {
   /** Passed through to the node tree untouched (default [] / {}). */
   mapper?: unknown[]
   events?: Record<string, unknown>
+  /** Chosen prop values and alignment/tooltip, passed through to the node tree. */
+  props?: Record<string, unknown>
+  commonprops?: Record<string, unknown>
+  /** Tailwind classes the user gave this component: becomes grid.classNames. */
+  classNames?: string
 }
 
 export interface Group {
@@ -48,10 +54,15 @@ export interface Group {
   /** undefined = ordinary group. */
   kind?: 'table' | 'dynamicactions' | 'grouparray'
   items: Item[]
+  classNames?: string
+  props?: Record<string, unknown>
+  commonprops?: Record<string, unknown>
 }
 
 export interface ParsedScreen {
   groups: Group[]
+  /** Tailwind classes of the screen itself (the root canvas). */
+  classNames?: string
 }
 
 type Json = Record<string, unknown>
@@ -156,7 +167,7 @@ export function parseInput(input: unknown): ParsedScreen {
         return
       }
       if (!NODE_TYPE_SET.has(type)) {
-        errors.push(`${at} ("${name}"): "${type}" is not one of the 46 allowed control types.`)
+        errors.push(`${at} ("${name}"): "${type}" is not one of the ${String(NODE_TYPES.length)} allowed control types.`)
         return
       }
       const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -168,6 +179,9 @@ export function parseInput(input: unknown): ParsedScreen {
         ...(enriched && str(enriched.nodeName) ? { nodeName: str(enriched.nodeName) } : {}),
         ...(enriched && pickMapper(enriched.mapper) ? { mapper: pickMapper(enriched.mapper) } : {}),
         ...(enriched && pickEvents(enriched.events) ? { events: pickEvents(enriched.events) } : {}),
+        ...(enriched && pickEvents(enriched.props) ? { props: pickEvents(enriched.props) } : {}),
+        ...(enriched && pickEvents(enriched.commonprops) ? { commonprops: pickEvents(enriched.commonprops) } : {}),
+        ...(enriched && str(enriched.classNames) ? { classNames: str(enriched.classNames) } : {}),
       })
     })
 
@@ -187,6 +201,9 @@ export function parseInput(input: unknown): ParsedScreen {
       ...(pickEvents(rawGroup.events) ? { events: pickEvents(rawGroup.events) } : {}),
       kind,
       items,
+      ...(typeof rawGroup.classNames === 'string' && rawGroup.classNames.trim() ? { classNames: rawGroup.classNames.trim() } : {}),
+      ...(pickEvents(rawGroup.props) ? { props: pickEvents(rawGroup.props) } : {}),
+      ...(pickEvents(rawGroup.commonprops) ? { commonprops: pickEvents(rawGroup.commonprops) } : {}),
     })
   }
 
@@ -199,5 +216,5 @@ export function parseInput(input: unknown): ParsedScreen {
     }
   }
   if (errors.length > 0) return fail()
-  return { groups }
+  return { groups, ...(typeof raw.classNames === 'string' && raw.classNames.trim() ? { classNames: raw.classNames.trim() } : {}) }
 }

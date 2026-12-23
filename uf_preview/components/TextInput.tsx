@@ -16,7 +16,7 @@ import {
   ComponentEvents
 } from '@/types/global'
 import { getBorderRadiusClass } from '@/app/utils/branding'
-import { RiCloseCircleLine } from 'react-icons/ri'
+import { RiCloseCircleLine, RiEyeLine, RiEyeOffLine } from 'react-icons/ri'
 import { CommonHeaderAndTooltip } from './CommonHeaderAndTooltip'
 type ContentAlign = 'center' | 'left' | 'right'
 
@@ -62,6 +62,7 @@ interface TextInputProps {
   fillContainer?: boolean
   contentAlign?: ContentAlign
   itsHaveCurrency?: boolean
+  mask?: boolean
 }
 
 export const TextInput: React.FC<TextInputProps> = ({
@@ -94,12 +95,15 @@ export const TextInput: React.FC<TextInputProps> = ({
   className = '',
   fillContainer = true,
   contentAlign = 'left',
-  itsHaveCurrency=false
+  itsHaveCurrency=false,
+  mask = false
 }) => {
   const [onloadType,setOnloadType]=useState("text")
+  const [isMasked, setIsMasked] = useState(true)
   const { theme, direction, branding,displayFormat } = useGlobal()
   const eventBus = useEventBus()
   const [internalValue, setInternalValue] = useState(value)
+  const showRightArea = !!(rightContent || (hasClear && internalValue) || mask)
   const [isDisabled, setIsDisabled] = useState(disabled)
   const [isVisible, setIsVisible] = useState(true)
   const [leftWidth, setLeftWidth] = useState(0)
@@ -126,7 +130,7 @@ export const TextInput: React.FC<TextInputProps> = ({
     if (rightContentRef.current) {
       setRightWidth(rightContentRef.current.offsetWidth)
     }
-  }, [leftContent, rightContent, hasClear, internalValue])
+  }, [leftContent, rightContent, hasClear, internalValue, mask])
 
   // Sync internal value with prop value
   useEffect(() => {
@@ -376,7 +380,8 @@ export const TextInput: React.FC<TextInputProps> = ({
         )}
 
         <input
-          type={onloadType}
+          type={mask && isMasked ? 'password' : onloadType}
+          autoComplete={mask ? 'off' : undefined}
           name={name}
           value={internalValue}
           onChange={handleChange}
@@ -411,7 +416,7 @@ export const TextInput: React.FC<TextInputProps> = ({
                 ? { paddingRight: leftWidth + 20 }
                 : { paddingLeft: leftWidth + 20 }
               : {}),
-            ...(rightContent || (hasClear && internalValue)
+            ...(showRightArea
               ? direction === 'RTL'
                 ? { paddingLeft: rightWidth + 20 }
                 : { paddingRight: rightWidth + 20 }
@@ -443,7 +448,7 @@ export const TextInput: React.FC<TextInputProps> = ({
           }}
         />
 
-        {(rightContent || (hasClear && internalValue)) && (
+        {showRightArea && (
           <div
             ref={rightContentRef}
             className={`absolute ${
@@ -467,6 +472,26 @@ export const TextInput: React.FC<TextInputProps> = ({
                 }}
               >
                 <RiCloseCircleLine size={16} />
+              </button>
+            )}
+            {mask && (
+              <button
+                onClick={() => setIsMasked(prev => !prev)}
+                type='button'
+                tabIndex={-1}
+                disabled={disabled}
+                aria-label={isMasked ? 'Show value' : 'Hide value'}
+                className={`${
+                  isDark ? 'text-gray-400' : 'text-gray-500'
+                } transition-all duration-200 ${disabled ? 'cursor-not-allowed' : ''}`}
+                onMouseEnter={e => {
+                  if (!disabled) e.currentTarget.style.color = branding.hoverColor
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.color = isDark ? '#9CA3AF' : '#6B7280'
+                }}
+              >
+                {isMasked ? <RiEyeLine size={16} /> : <RiEyeOffLine size={16} />}
               </button>
             )}
             {rightContent && (
