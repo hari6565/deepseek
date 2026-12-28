@@ -253,6 +253,7 @@ export function copyToSkeleton(screen: unknown, skeleton: unknown): void {
     const source = byId.get(String(n.nodeId))
     if (source?.props) n.props = source.props
     if (source?.commonprops) n.commonprops = source.commonprops
+    if (source?.events) n.events = source.events
     if (typeof source?.classNames === 'string' && isObj(n.grid)) n.grid.classNames = source.classNames
     if (Array.isArray(n.children)) n.children.forEach(visit)
   }

@@ -5,7 +5,7 @@ import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { toVarName } from './builders/var-name.ts'
@@ -16,6 +16,7 @@ import { buildNds } from './builders/nds.builder.ts'
 import { buildNdu } from './builders/ndu.builder.ts'
 import { buildUfs } from './builders/ufs.builder.ts'
 import { buildUo } from './builders/uo.builder.ts'
+import { applyEvents } from './builders/events.ts'
 
 export const name = 'uf_body_new'
 export const inject = ['tools']
@@ -73,12 +74,16 @@ function generate(body: unknown, afk: Config): GenerateJsonResult {
 
   const artifactName = resolveArtifactName(root, body as GenerateJsonRequest & { artifactName?: string })
 
+  const UO = buildUo(root, { artifactName, ...afk })
+  // the handlers chosen with humantoai_events
+  applyEvents(UO, root, artifactName)
+
   return {
     NDP: buildNdp(walked),
     NDS: buildNds(walked),
     NDU: buildNdu(root, walked),
     UFS: buildUfs(walkedForUfs),
-    UO: buildUo(root, { artifactName, ...afk }),
+    UO,
   }
 }
 
@@ -124,7 +129,7 @@ export function apply(ctx: Context, config: Config) {
       },
       artifactName: {
         type: 'string',
-        description: 'Optional artifact/screen name. Defaults to the first top-level node\'s nodeName.',
+        description: 'Only for a tree that is not saved under a screen folder. A screen built from a file is always named after its folder.',
       },
     },
     output: {
@@ -159,15 +164,18 @@ export function apply(ctx: Context, config: Config) {
       // result or a bare root node -- see resolve-input.ts. validateRequest then checks the
       // tree itself (one root Canvas, valid types, ...).
       const basicNodeTreeData = resolveNodeTreeInput(args.filePath, args.nodeTree, args.nodedata)
+      const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
+      const screenDir = appDirFromSource(source, 'skeleton_maker');
+      // A screen is known by its folder name: the name events on other screens use to open it.
+      const folderName = screenDir && basename(screenDir) !== 'untitled' ? basename(screenDir) : undefined;
       const body: GenerateJsonRequest & { artifactName?: string } = {
         nodeTree: basicNodeTreeData as InputNode[],
-        artifactName: args.artifactName,
+        artifactName: folderName ?? args.artifactName,
       }
       const response = generate(body, config);
       // One file per application: <app>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
       // from, so running again overwrites it instead of adding another.
-      const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
-      const outDir = join(appDirFromSource(source, 'skeleton_maker') ?? join(config.tempDir, 'untitled'), 'uf_body_new');
+      const outDir = join(screenDir ?? join(config.tempDir, 'untitled'), 'uf_body_new');
       mkdirSync(outDir, { recursive: true });
       const filePath = join(outDir, `${runIdFromPath(source) ?? randomUUID()}.json`);
       writeFileSync(filePath, JSON.stringify(response, null, 2));

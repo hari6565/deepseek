@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -15,6 +15,7 @@ import type { AppPlan } from './plan.ts'
 import { applyValues, componentsOf, copyToSkeleton, describeChanges, fillPrompt, setClassNames, worthFilling } from './props.ts'
 import type { Change } from './props.ts'
 import { ACCENTS, applyTheme, themeFrom, themeOf } from './theme.ts'
+import { applyEventChanges, eventsPrompt, screensAround, triggerScreen } from './events.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -588,6 +589,62 @@ export function apply(ctx: Context, config: Config) {
       const { changes, ignored } = await setValues(file.screen, args.prompt, undefined, args.model, exec.signal)
       if (changes.length) file.save()
       return { filePath: file.source, values: changes, ignored, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'humantoai_events',
+    description:
+      'SET WHAT HAPPENS on an event of a screen that already exists, e.g. "when Save is clicked, save the form and show a success message", '
+      + '"when Submit is clicked in Create Form, open the Register Voter screen as a modal", "go to the View Status screen on Cancel", '
+      + '"ask to confirm before Clear empties the form", "hide the Remarks box when Submit is clicked", "close the popup on Cancel", '
+      + '"remove the click action of Save". Pass the user\'s words as-is in "prompt". The layout does not change. Creates the new preview '
+      + 'itself: no further tool calls are needed. The preview shows the screen but does not run click actions.',
+    parameters: {
+      prompt: { type: 'string', required: true, description: 'What should happen, exactly as the user said it.' },
+      application: { type: 'string', description: 'Optional application name. Omit to use the screen built most recently.' },
+      screen: { type: 'string', description: 'Optional screen name: the screen holding the button or field, NOT a screen to be opened. With "application".' },
+      filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
+      model: { type: 'string', description: 'Optional model name override.' },
+    },
+    output: {
+      schema: { type: 'json' },
+      render: (_args, value) => {
+        const v = value as { changes?: string[], ignored?: string[], previewUrl?: string }
+        const skipped = v.ignored?.length ? `\nNOT done (tell the user):\n${v.ignored.map(i => `- ${i}`).join('\n')}` : ''
+        const text = v.changes?.length
+          ? `Event handlers set:\n${v.changes.map(c => `- ${c}`).join('\n')}${skipped}${v.previewUrl ? `\nPreview: ${v.previewUrl}\nGive the user only this link, exactly as written. Say that the preview does not run click actions; they work in the real build.` : ''}`
+          : `Nothing was changed. Name the component, the event and what should happen.${skipped}`
+        return [{ type: 'text', text }]
+      },
+    },
+    async execute(args, exec) {
+      let found = args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen)
+      // "in Create Form, ..." names the screen to change, whatever else was passed
+      const here = args.filePath ? undefined : triggerScreen(args.prompt, screensAround(config.tempDir, found))
+      if (here) found = here.file
+      const file = openScreen(found)
+      const screens = screensAround(config.tempDir, file.source).filter(s => s.folder !== dirname(dirname(resolve(file.source))))
+      const conversation: ChatMessage[] = [{ role: 'user', content: eventsPrompt(file.screen, args.prompt, screens) }]
+      let reply: unknown
+      for (let round = 1; reply === undefined; round++) {
+        const raw = await complete(config, args.model ?? config.model, conversation, exec.signal)
+        try {
+          reply = JSON.parse(extractJsonObject(raw)) as unknown
+        } catch (cause) {
+          if (round >= 2) throw new Error(`humantoai_events: the model's answer was not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
+          conversation.push({ role: 'assistant', content: raw }, { role: 'user', content: 'Reply with the JSON object only.' })
+        }
+      }
+      const { changes, ignored } = applyEventChanges(file.screen, reply, args.prompt, screens)
+      if (!changes.length) return { changes, ignored }
+      exec.signal.throwIfAborted()
+      file.save()
+      // Out of date or never built: build the skeleton first.
+      const skeleton = file.skeletonPath ?? String((await step('skeleton_maker_generate', { filePath: file.source }, exec.signal)).filePath)
+      const body = await step('uf_body_new_generate', { filePath: skeleton }, exec.signal)
+      const pv = await step('uf_preview_new_generate', { nodedata: body.filePath, prompt: args.prompt }, exec.signal)
+      return { changes, ignored, ...(pv.previewUrl ? { previewUrl: pv.previewUrl } : {}) }
     },
   }))
 

@@ -1,8 +1,8 @@
 /**
  * `elementInfo` (the `props` / `events` / `validation` block) per node.
  *
- * The data for every node kind lives in catalog-element-info.ts -- that is the one place to add or
- * correct a component. This file only turns an entry into an `elementInfo` object and injects the
+ * The props of every node kind live in catalog-element-info.ts, its events and validation in
+ * events-validation.json (keyed by node kind) -- those are the places to add or correct a component. This file only turns an entry into an `elementInfo` object and injects the
  * few values that come from the node itself:
  *   - label:  `content` prop  <- the node's label (humanized)
  *   - text:   `static` content <- the node's label
@@ -14,9 +14,19 @@
  * Each call returns a FRESH deep clone -- callers may safely mutate the result.
  */
 
+import { readFileSync } from 'node:fs'
 import type { GroupType, InputNode, NodeType } from '../types.ts'
 import { CATALOG_ELEMENT_INFO } from './catalog-element-info.ts'
 import { findField, writeValue } from '../builders/prop-fields.ts'
+
+/** The events each node kind offers and the validation rules it has, with nothing chosen yet. */
+const EVENTS_AND_VALIDATION = JSON.parse(readFileSync(new URL('./events-validation.json', import.meta.url), 'utf8')) as
+  Record<string, { events: unknown[], validation?: unknown[] }>
+
+function eventsAndValidation(key: string): { events: unknown[], validation?: unknown[] } {
+  const found = EVENTS_AND_VALIDATION[key]
+  return { events: clone(found?.events ?? []), ...(found?.validation ? { validation: clone(found.validation) } : {}) }
+}
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -50,9 +60,7 @@ function catalogElementInfo(key: string): Record<string, unknown> | undefined {
     : {}
   if (entry.label !== undefined) info.label = entry.label
   info.props = clone(entry.props)
-  info.events = entry.hasEvents ? `#${key}_events` : ([] as string[])
-  if (entry.hasValidation) info.validation = `#${key}_validation`
-  return info
+  return Object.assign(info, eventsAndValidation(key))
 }
 
 function genericElementInfo(nodeType: NodeType): Record<string, unknown> {
@@ -61,7 +69,7 @@ function genericElementInfo(nodeType: NodeType): Record<string, unknown> {
     version: '14.2.3',
     component: pascalCase(nodeType),
     props: [],
-    events: `#${nodeType}_events`,
+    ...eventsAndValidation(nodeType),
   }
 }
 

@@ -55,6 +55,8 @@ export interface InputNode {
   props?: Record<string, unknown>
   /** Alignment / tooltip chosen for this node, written into the grid's "commonprops". */
   commonprops?: Record<string, unknown>
+  /** Handlers chosen for this node (see builders/events.ts). */
+  events?: Record<string, unknown>
   children?: InputNode[]
 }
 
