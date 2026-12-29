@@ -14,6 +14,7 @@ import { editSkeleton, findLatestSkeletonFile, loadSkeleton, mergeSavedEdits } f
 import type { SavedEdit } from './edit.ts'
 import { parseInput } from './input.ts'
 import { applyTheme, themeOf } from '../../humantoai/src/theme.ts'
+import { versionDir } from '../../shared/storage.ts'
 import { appDirFromSource, loadScreen } from './resolve-input.ts'
 import { registerAlignRouting } from './route.ts'
 
@@ -40,7 +41,7 @@ export interface Config {
   maxRepairAttempts: number
   /** false = skip the layout model and always use the rule layout. */
   useAi: boolean
-  /** Base folder. Output goes to <application>/skeleton_maker/, the application folder being the one the humantoai file is in. */
+  /** Base folder. Output goes to skeleton_maker/ beside the humantoai file it was read from. */
   tempDir: string
 }
 export const Config: Schema<Config> = Schema.object({
@@ -127,7 +128,7 @@ export function apply(ctx: Context, config: Config) {
       const runId = loaded.runId
         ?? (ids.every((id): id is string => typeof id === 'string') ? runIdFromNodeIds(ids) : randomUUID())
       // Same application folder as the humantoai file this was read from.
-      const dir = join(appDirFromSource(loaded.source, 'humantoai') ?? join(config.tempDir, 'untitled'), 'skeleton_maker')
+      const dir = join(appDirFromSource(loaded.source, 'humantoai') ?? versionDir(config.tempDir, 'untitled', 'untitled'), 'skeleton_maker')
       const filePath = join(dir, `${runId}.json`)
       // One file per application: if this run's skeleton already exists, work with it instead of rebuilding.
       const sourceFile = typeof loaded.source === 'string' ? loaded.source : undefined

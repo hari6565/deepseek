@@ -26,6 +26,8 @@ const ACTION_BLOCK = (): Record<string, unknown> => ({
 export interface UoOptions {
   /** Artifact/screen name - defaults to the first top-level node's nodeName. */
   artifactName: string
+  /** The artifact's key, when the screen is stored by key; else it is made from the codes below. */
+  afk?: string
   /** Tenant/environment codes for the "afk" key. Environment-specific: override per deployment. */
   afkClientCode: string
   afkCategoryCode: string
@@ -126,7 +128,7 @@ function siFlag(selectedValue: 'AA' | 'ATO'): Record<string, unknown> {
 function buildSecurityData(
   root: InputNode,
   artifactName: string,
-  afk: Pick<UoOptions, 'afkClientCode' | 'afkCategoryCode' | 'afkGroupCode'>,
+  afk: Pick<UoOptions, 'afk' | 'afkClientCode' | 'afkCategoryCode' | 'afkGroupCode'>,
 ): Record<string, unknown> {
   return {
     accessProfile: [],
@@ -140,7 +142,7 @@ function buildSecurityData(
         },
       },
     },
-    afk: `CK:${afk.afkClientCode}:FNGK:AF:FNK:UF-UFW:CATK:${afk.afkCategoryCode}:AFGK:${afk.afkGroupCode}:AFK:${artifactName}:AFVK:v1`,
+    afk: afk.afk ?? `CK:${afk.afkClientCode}:FNGK:AF:FNK:UF-UFW:CATK:${afk.afkCategoryCode}:AFGK:${afk.afkGroupCode}:AFK:${artifactName}:AFVK:v1`,
   }
 }
 

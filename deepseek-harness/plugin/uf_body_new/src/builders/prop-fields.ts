@@ -169,7 +169,7 @@ function buildItem(template: Json, values: Json): Json {
       if (kindOf(part) === 'list') {
         const nested = checkValue(fieldOf(key, slot), given)
         if (nested !== undefined) writeValue(fieldOf(key, slot), nested)
-      } else slot.value = given ?? (kindOf(part) === 'boolean' ? false : '')
+      } else slot.value = given ?? (kindOf(part) === 'boolean' ? false : kindOf(part) === 'number' ? 0 : '')
     } else inner[key] = given ?? (typeof slot === 'boolean' ? false : '')
   }
   return item

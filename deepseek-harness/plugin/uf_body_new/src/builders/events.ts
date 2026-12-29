@@ -31,9 +31,9 @@ const OFFERED = read('events-validation.json') as Record<string, { events: Array
 const PARAMS = read('handler-params.json') as Record<string, Array<Json & { name: string, value?: unknown, selectionList?: string[] }>>
 
 /** Handlers whose target is another screen of the application. */
-export const SCREEN_HANDLERS = ['showArtifactAsModal', 'showArtifact', 'showArtifactAsTab']
-/** No template has code for these, so they are not generated. */
-export const UNSUPPORTED = ['callExternalApi']
+export const SCREEN_HANDLERS = ['showArtifactAsModal', 'showArtifact']
+/** Taken out of the event documents, so they are never generated. */
+export const UNSUPPORTED = ['showArtifactAsTab', 'callExternalApi', 'searchFilter', 'bindFileHandler']
 /** Handlers with a branch per outcome: [branch name, the Action field holding it], in the order the templates need. */
 export const BRANCHES: Record<string, Array<[string, 'then' | 'else']>> = {
   // Cancel ("fail") goes first: the code service's template reads past the end of the list when it comes last.
@@ -129,23 +129,24 @@ export function eventSummary(node: InputNode, root: InputNode, screen: string, u
     if (!place) return undefined
     const { node: to, group } = place
     const name = [screen, ...(group ? [group.nodeName] : []), to.nodeName].join('|')
-    // the service names the one editor it can load a file into with a capital J
-    const type = !group ? 'group' : to.nodeType === 'jsoneditor' ? 'Jsoneditor' : to.nodeType
+    const type = group ? to.nodeType : 'group'
     return {
       id: `${group ? `${group.nodeId}|` : ''}${to.nodeId}.${sequence}`, sequence, type, name, label: name, elementType: type,
       groupType: group ? `group|${to.nodeType}` : kindOf(to), key: `${ufKey}|${to.nodeName}`, children: [],
     }
   }
 
+  const version = /:AFVK:([^:]+)/.exec(ufKey)?.[1] ?? 'v1'
+
   /** A whole screen as the target: its artifact name and key. */
   const screenNode = (to: { name: string, id: string }, sequence: string): Json => ({
-    id: `${to.id}.${sequence}`, sequence, type: 'screen', name: `${to.name}.v1`, label: `${to.name}.v1|Root`,
+    id: `${to.id}.${sequence}`, sequence, type: 'screen', name: `${to.name}.${version}`, label: `${to.name}.${version}|Root`,
     key: ufKey.replace(/:AFK:[^:]*:/, `:AFK:${to.name}:`), elementType: '', groupType: '', children: [],
   })
 
   /** A control on another screen, named "screen.v1|group|control". */
   const remoteNode = (to: NonNullable<Action['remote']>, sequence: string): Json => {
-    const name = `${to.screen}.v1|${to.group}|${to.name}`
+    const name = `${to.screen}.${version}|${to.group}|${to.name}`
     return {
       id: `${to.groupId}|${to.id}.${sequence}`, sequence, type: to.type, name, label: name, elementType: to.type,
       groupType: `group|${to.type}`, key: `${ufKey.replace(/:AFK:[^:]*:/, `:AFK:${to.screen}:`)}|${to.name}`, children: [],

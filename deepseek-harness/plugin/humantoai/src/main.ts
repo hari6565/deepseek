@@ -10,12 +10,14 @@ import { SYSTEM_PROMPT } from './system-prompt.ts'
 import { appSlug, enrichScreen, findExistingApp, runIdOf } from './enrich.ts'
 import { addModePrompt, extractPlacements, findLatestHumantoaiFile, loadExisting, mergeAdditions } from './add.ts'
 import type { Existing, Placement } from './add.ts'
-import { PLAN_SYSTEM_PROMPT, findPlan, parsePlan, pickScreens, savePlan } from './plan.ts'
+import { PLAN_SYSTEM_PROMPT, findPlan, namedScreens, parsePlan, pickScreens, planFile, requestedApp, savePlan, withScreens } from './plan.ts'
 import type { AppPlan } from './plan.ts'
 import { applyValues, componentsOf, copyToSkeleton, describeChanges, fillPrompt, setClassNames, worthFilling } from './props.ts'
 import type { Change } from './props.ts'
 import { ACCENTS, applyTheme, themeFrom, themeOf } from './theme.ts'
-import { applyEventChanges, eventsPrompt, screensAround, triggerScreen } from './events.ts'
+import { applicationDir, listScreens, placeOf, screenDir } from '../../shared/storage.ts'
+import { addAndEvent, applyEventChanges, eventsPrompt, hasComponent, screensAround, triggerScreen } from './events.ts'
+import { registerChangeRouting } from './route.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -40,7 +42,7 @@ export interface Config {
   maxRepairAttempts: number
   /** After generating or adding components, ask the model once more for their prop values (options, placeholder ...). */
   fillProps: boolean
-  /** Base folder. Files go to <tempDir>/<application>/humantoai/, e.g. <tempDir>/user_registration_form/humantoai/. */
+  /** Base folder. Files go below it by key, see shared/storage.ts: .../AFGK/<application>/AFK/<screen>/AFVK/v1/humantoai/. */
   tempDir: string
 }
 
@@ -209,6 +211,20 @@ function renderResult(_args: unknown, value: unknown) {
 }
 
 export function apply(ctx: Context, config: Config) {
+  registerChangeRouting(ctx, config.tempDir)
+
+  /**
+   * The humantoai file a change goes to. A small model sometimes makes up a "filePath" (the right folder, a wrong file
+   * name, or the screen's skeleton file): such a path still says which screen is meant, so that screen's own file is used.
+   */
+  function targetFile(args: { filePath?: string, application?: string, screen?: string }): string {
+    const given = args.filePath
+    const path = given?.trim().replace(/^["']|["']$/g, '') ?? ''
+    const place = path.startsWith('{') ? undefined : placeOf(path || undefined)
+    const lost = place && (!existsSync(path) || basename(dirname(path)) !== 'humantoai') ? place : undefined
+    if (given && !lost) return given
+    return findLatestHumantoaiFile(config.tempDir, lost?.application ?? args.application, lost?.screen ?? args.screen)
+  }
   /** A saved screen to change in place; save() also updates its skeleton when that one is current. */
   function openScreen(file: string) {
     const source = loadExisting(file).source ?? file
@@ -289,10 +305,9 @@ export function apply(ctx: Context, config: Config) {
           // Add mode: the application keeps ONE humantoai file; the additions are written into it.
           filePath = existing.source
         } else {
-          // A screen of a multi-screen application lives in <application>/<screen>/; a single screen in <application>/.
-          const appDir = existing?.appDir ?? (args.screen
-            ? join(config.tempDir, appSlug(args.application ?? args.prompt), appSlug(args.screen))
-            : join(config.tempDir, appSlug(args.application ?? args.prompt)))
+          // The application is the AFGK, the screen the AFK; a one-screen application's screen carries its name.
+          const application = appSlug(args.application ?? args.prompt)
+          const appDir = existing?.appDir ?? screenDir(config.tempDir, application, args.screen ? appSlug(args.screen) : application)
           const dir = join(appDir, 'humantoai')
           mkdirSync(dir, { recursive: true })
           filePath = join(dir, `${runIdOf(screen)}.json`)
@@ -340,7 +355,7 @@ export function apply(ctx: Context, config: Config) {
 
   /** The saved humantoai file of one screen of an application, if it was built. */
   function findScreenFile(application: string, screen: string): { folder: string, file: string } | undefined {
-    const dir = join(config.tempDir, appSlug(application), appSlug(screen), 'humantoai')
+    const dir = join(screenDir(config.tempDir, appSlug(application), appSlug(screen)), 'humantoai')
     if (!existsSync(dir)) return undefined
     let best: { file: string, mtime: number } | undefined
     for (const f of readdirSync(dir)) {
@@ -378,7 +393,7 @@ export function apply(ctx: Context, config: Config) {
       },
       screen: {
         type: 'string',
-        description: 'Only for ONE screen of a multi-screen application: the screen\'s name (e.g. "Employee Dashboard"). It is saved in <application>/<screen>/. Used with "application".',
+        description: 'Only for ONE screen of a multi-screen application: the screen\'s name (e.g. "Employee Dashboard"). It is saved under AFGK/<application>/AFK/<screen>/. Used with "application".',
       },
       regenerate: {
         type: 'boolean',
@@ -435,7 +450,7 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     output: { schema: { type: 'json' }, render: renderResult },
-    execute: (args, exec) => generate(args, exec, loadExisting(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))),
+    execute: (args, exec) => generate(args, exec, loadExisting(targetFile(args))),
   }))
   ctx.tools.register(defineTool({
     name: 'humantoai_beautify',
@@ -470,19 +485,17 @@ export function apply(ctx: Context, config: Config) {
       let files: string[]
       if (args.allScreens) {
         if (!args.application) throw new Error('humantoai_beautify: allScreens needs "application".')
-        const appDir = join(config.tempDir, appSlug(args.application))
-        files = existsSync(appDir)
-          ? readdirSync(appDir).flatMap(dir => findScreenFile(args.application!, dir)?.file ?? [])
-          : []
-        if (!files.length) throw new Error(`humantoai_beautify: no built screens under ${appDir}.`)
-      } else files = [args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen)]
+        files = listScreens(config.tempDir, appSlug(args.application))
+          .flatMap(at => findScreenFile(args.application!, at.screen)?.file ?? [])
+        if (!files.length) throw new Error(`humantoai_beautify: no built screens under ${applicationDir(config.tempDir, appSlug(args.application))}.`)
+      } else files = [targetFile(args)]
 
       const theme = args.remove ? null : themeFrom(args.prompt, args.accent)
       const screens: Array<Record<string, unknown>> = []
       for (const file of files) {
         if (exec.signal.aborted) throw new Error('humantoai_beautify: cancelled')
         const opened = openScreen(file)
-        const screenName = basename(dirname(dirname(opened.source)))
+        const screenName = placeOf(opened.source)?.screen ?? basename(dirname(dirname(opened.source)))
         try {
           // Remember the choice on the screen itself: skeleton_maker re-applies it after later changes.
           const saved = opened.screen as Record<string, unknown>
@@ -504,14 +517,11 @@ export function apply(ctx: Context, config: Config) {
         }
       }
       // Name the screens left alone, so the answer cannot claim the whole application was restyled.
-      // <app>/<screen>/humantoai/x.json has sibling screens; a single screen (<app>/humantoai/x.json) has none.
-      const screenDir = dirname(dirname(files[0]!))
-      const appDir = dirname(screenDir)
+      const application = placeOf(files[0])?.application
       const done = new Set(screens.map(r => r.screen))
-      const single = join(config.tempDir, basename(screenDir)) === join(screenDir)
-      const untouched = args.allScreens || single
+      const untouched = args.allScreens || !application
         ? []
-        : readdirSync(appDir).filter(dir => !done.has(dir) && existsSync(join(appDir, dir, 'humantoai')))
+        : listScreens(config.tempDir, application).map(at => at.screen).filter(name => !done.has(name))
       return { theme: theme ? `Theme applied (${theme.accent}${theme.dark ? ', dark' : ''})` : 'Theme removed', screens, untouched }
     },
   }))
@@ -546,7 +556,7 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     async execute(args, exec) {
-      const file = openScreen(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))
+      const file = openScreen(targetFile(args))
       const styled = setClassNames(file.screen, args.component, args.classNames, args.add === true)
       exec.signal.throwIfAborted()
       file.save()
@@ -585,7 +595,7 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     async execute(args, exec) {
-      const file = openScreen(args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen))
+      const file = openScreen(targetFile(args))
       const { changes, ignored } = await setValues(file.screen, args.prompt, undefined, args.model, exec.signal)
       if (changes.length) file.save()
       return { filePath: file.source, values: changes, ignored, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
@@ -598,8 +608,9 @@ export function apply(ctx: Context, config: Config) {
       'SET WHAT HAPPENS on an event of a screen that already exists, e.g. "when Save is clicked, save the form and show a success message", '
       + '"when Submit is clicked in Create Form, open the Register Voter screen as a modal", "go to the View Status screen on Cancel", '
       + '"ask to confirm before Clear empties the form", "hide the Remarks box when Submit is clicked", "close the popup on Cancel", '
-      + '"remove the click action of Save". Pass the user\'s words as-is in "prompt". The layout does not change. Creates the new preview '
-      + 'itself: no further tool calls are needed. The preview shows the screen but does not run click actions.',
+      + '"remove the click action of Save". Pass the user\'s words as-is in "prompt". If the sentence also asks to add the button first '
+      + '("add a Get button near Save, when I click it open ..."), this tool adds it too: do not call humantoai_add for it. Creates the new '
+      + 'preview itself: no further tool calls are needed. The preview shows the screen but does not run click actions.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'What should happen, exactly as the user said it.' },
       application: { type: 'string', description: 'Optional application name. Omit to use the screen built most recently.' },
@@ -613,30 +624,50 @@ export function apply(ctx: Context, config: Config) {
         const v = value as { changes?: string[], ignored?: string[], previewUrl?: string }
         const skipped = v.ignored?.length ? `\nNOT done (tell the user):\n${v.ignored.map(i => `- ${i}`).join('\n')}` : ''
         const text = v.changes?.length
-          ? `Event handlers set:\n${v.changes.map(c => `- ${c}`).join('\n')}${skipped}${v.previewUrl ? `\nPreview: ${v.previewUrl}\nGive the user only this link, exactly as written. Say that the preview does not run click actions; they work in the real build.` : ''}`
+          ? `Done:\n${v.changes.map(c => `- ${c}`).join('\n')}${skipped}${v.previewUrl ? `\nPreview: ${v.previewUrl}\nGive the user only this link, exactly as written. Say that the preview does not run click actions; they work in the real build.` : ''}`
           : `Nothing was changed. Name the component, the event and what should happen.${skipped}`
         return [{ type: 'text', text }]
       },
     },
     async execute(args, exec) {
-      let found = args.filePath ?? findLatestHumantoaiFile(config.tempDir, args.application, args.screen)
+      let found = targetFile(args)
       // "in Create Form, ..." names the screen to change, whatever else was passed
-      const here = args.filePath ? undefined : triggerScreen(args.prompt, screensAround(config.tempDir, found))
-      if (here) found = here.file
-      const file = openScreen(found)
-      const screens = screensAround(config.tempDir, file.source).filter(s => s.folder !== dirname(dirname(resolve(file.source))))
-      const conversation: ChatMessage[] = [{ role: 'user', content: eventsPrompt(file.screen, args.prompt, screens) }]
-      let reply: unknown
-      for (let round = 1; reply === undefined; round++) {
-        const raw = await complete(config, args.model ?? config.model, conversation, exec.signal)
-        try {
-          reply = JSON.parse(extractJsonObject(raw)) as unknown
-        } catch (cause) {
-          if (round >= 2) throw new Error(`humantoai_events: the model's answer was not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
-          conversation.push({ role: 'assistant', content: raw }, { role: 'user', content: 'Reply with the JSON object only.' })
-        }
+      const here = found === args.filePath ? undefined : triggerScreen(args.prompt, screensAround(config.tempDir, found))
+      // the screen found in the list may still be in an older version: carry it into the working one
+      const application = here && placeOf(here.file)?.application
+      if (here && application) found = join(screenDir(config.tempDir, application, here.name), 'humantoai', basename(here.file))
+      let file = openScreen(found)
+      let request = args.prompt
+      // "add a Get button ..., when I click it ...": a button that is not there yet is added first
+      const wish = addAndEvent(args.prompt)
+      const added = wish !== undefined && !hasComponent(file.screen, wish.name)
+      if (added) {
+        await step('humantoai_add', { prompt: wish.add, filePath: file.source }, exec.signal)
+        file = openScreen(file.source)
+        request = `${wish.event} (that is the ${wish.name} ${wish.kind})`
       }
-      const { changes, ignored } = applyEventChanges(file.screen, reply, args.prompt, screens)
+      const screens = screensAround(config.tempDir, file.source).filter(s => s.folder !== dirname(dirname(resolve(file.source))))
+      let changes: string[] = []
+      let ignored: string[] = []
+      try {
+        const conversation: ChatMessage[] = [{ role: 'user', content: eventsPrompt(file.screen, request, screens) }]
+        let reply: unknown
+        for (let round = 1; reply === undefined; round++) {
+          const raw = await complete(config, args.model ?? config.model, conversation, exec.signal)
+          try {
+            reply = JSON.parse(extractJsonObject(raw)) as unknown
+          } catch (cause) {
+            if (round >= 2) throw new Error(`humantoai_events: the model's answer was not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
+            conversation.push({ role: 'assistant', content: raw }, { role: 'user', content: 'Reply with the JSON object only.' })
+          }
+        }
+        ;({ changes, ignored } = applyEventChanges(file.screen, reply, request, screens))
+      } catch (cause) {
+        // the component is already saved: it still gets its preview, and the failed part is reported
+        if (!added || exec.signal.aborted) throw cause
+        ignored = [`the event, ask for it again: ${(cause instanceof Error ? cause.message : String(cause)).slice(0, 200)}`]
+      }
+      if (added) changes.unshift(`Added the ${wish.name} ${wish.kind}`)
       if (!changes.length) return { changes, ignored }
       exec.signal.throwIfAborted()
       file.save()
@@ -648,7 +679,7 @@ export function apply(ctx: Context, config: Config) {
     },
   }))
 
-  // --- multi-screen applications: plan the screens, then build each one into <application>/<screen>/ ---------------
+  // --- multi-screen applications: plan the screens, then build each one into its own AFK folder ---------------
   type ToolRunner = (e: { callId: string, name: string, arguments: unknown, signal: AbortSignal }) => Promise<{
     isError: boolean
     value?: unknown
@@ -688,13 +719,30 @@ export function apply(ctx: Context, config: Config) {
     throw new Error(`humantoai_plan: the model's screen plan stayed invalid after ${String(rounds)} attempt(s): ${last}`)
   }
 
-  async function ensurePlan(request: string, replan: boolean | undefined, model: string | undefined, signal: AbortSignal): Promise<{ plan: AppPlan, reused: boolean }> {
-    const existing = replan ? undefined : findPlan(config.tempDir, request)
-    if (existing) return { plan: existing, reused: true }
-    const plan = await planApplication(request, model, signal)
+  /**
+   * Screens the sentence lists are the screens: nothing else is planned or built. With no names, the planner lists
+   * what the application needs. "wanted" is that list, empty when the request has no names.
+   */
+  async function ensurePlan(request: string, replan: boolean | undefined, model: string | undefined, signal: AbortSignal, asked: string[] = []): Promise<{ plan: AppPlan, reused: boolean, wanted: string[] }> {
+    const app = requestedApp(request)
+    const existing = replan ? undefined : findPlan(config.tempDir, app ?? request)
+    // the caller's own list counts only for an application that has no plan yet
+    const said = namedScreens(request)
+    const wanted = said.length ? said : existing ? [] : asked
+    if (wanted.length) {
+      const base: AppPlan = existing
+        ?? (app ? { application: app, slug: appSlug(app), screens: [], listed: true } : { ...await planApplication(request, model, signal), screens: [], listed: true })
+      const plan = withScreens(base, wanted)
+      if (plan.screens.length) savePlan(config.tempDir, plan)
+      return { plan, reused: Boolean(existing), wanted }
+    }
+    if (existing && !existing.listed) return { plan: existing, reused: true, wanted }
+    const planned = await planApplication(request, model, signal)
+    // so far the application had only the screens the user listed: keep those and add the rest
+    const plan = existing ? { ...withScreens(existing, []), listed: false, screens: [...existing.screens, ...planned.screens.filter(p => !existing.screens.some(s => s.slug === p.slug))] } : planned
     // Planning the same application again keeps its folder: a saved plan of that name is replaced, never duplicated.
     savePlan(config.tempDir, plan)
-    return { plan, reused: false }
+    return { plan, reused: false, wanted }
   }
 
   const planRender = (_args: unknown, value: unknown) => {
@@ -711,7 +759,7 @@ export function apply(ctx: Context, config: Config) {
     name: 'humantoai_plan',
     description:
       'Plan the SCREENS of a whole application (never Login, Forgot Password or Reset Password: those are built into every application), e.g. "build Reimbursement application" -> Employee Dashboard, Create Reimbursement, '
-      + 'My Reimbursements, Approval Dashboard, Admin Dashboard ... (usually 12-20). Saves the plan to <application>/plan.json and returns it; '
+      + 'My Reimbursements, Approval Dashboard, Admin Dashboard ... (usually 12-20). Saves the plan as plan.json in the application\'s folder and returns it; '
       + 'nothing is built yet. A plan that already exists is reused.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'The application request exactly as the user said it, e.g. "build Reimbursement application".' },
@@ -721,7 +769,7 @@ export function apply(ctx: Context, config: Config) {
     output: { schema: { type: 'json' }, render: planRender },
     async execute(args, exec) {
       const { plan, reused } = await ensurePlan(args.prompt, args.replan, args.model, exec.signal)
-      return { ...plan, planFile: join(config.tempDir, plan.slug, 'plan.json'), reused }
+      return { ...plan, planFile: planFile(config.tempDir, plan.slug), reused }
     },
   }))
 
@@ -729,13 +777,14 @@ export function apply(ctx: Context, config: Config) {
     name: 'humantoai_build_app',
     description:
       'BUILD A WHOLE APPLICATION, one folder per screen. Use it for "build Reimbursement application" (a multi-screen application), not for a single screen. '
-      + 'It plans the screens (or reuses the saved plan), then for each screen runs humantoai -> skeleton_maker -> uf_body_new -> uf_preview_new, saving to '
-      + '<application>/<screen>/{humantoai,skeleton_maker,uf_body_new,uf_preview_new}/<uuid>.json. Screens that are already built are reused, so running it '
+      + 'When the request lists screens ("... with Dashboard, Add Student and Report screens") ONLY those are built; the tool reads the names from "prompt" itself. '
+      + 'Otherwise it plans the screens (or reuses the saved plan), then for each screen runs humantoai -> skeleton_maker -> uf_body_new -> uf_preview_new, saving to '
+      + 'the application\'s key folder (.../AFGK/<application>/AFK/<screen>/AFVK/v1/{humantoai,skeleton_maker,uf_body_new,uf_preview_new}/<uuid>.json). Screens that are already built are reused, so running it '
       + 'again continues where it stopped. "screens" builds only the named screens; "mvpOnly" builds just the minimum set. A screen that fails does not stop the others. '
       + 'To change one screen afterwards use humantoai_add / skeleton_maker_edit with "application" and "screen".',
     parameters: {
       prompt: { type: 'string', required: true, description: 'The application request exactly as the user said it, e.g. "build Reimbursement application".' },
-      screens: { type: 'array', items: { type: 'string' }, description: 'Optional: build only these screens, by name (e.g. ["Login","Employee Dashboard"]). Default: every planned screen.' },
+      screens: { type: 'array', items: { type: 'string' }, description: 'Optional: build only these screens, by name (e.g. ["Employee Dashboard"]). Not needed when "prompt" already lists them. Default: every planned screen.' },
       mvpOnly: { type: 'boolean', description: 'Optional: only the minimum set of screens (marked * in the plan).' },
       replan: { type: 'boolean', description: 'Only when the user asks for a new screen list.' },
       regenerate: { type: 'boolean', description: 'Only when the user asks to rebuild screens that already exist.' },
@@ -744,7 +793,7 @@ export function apply(ctx: Context, config: Config) {
     output: {
       schema: { type: 'json' },
       render: (_args, value) => {
-        const v = value as { application?: string, folder?: string, results?: Array<{ screen: string, ok: boolean, failedAt?: string, error?: string, previewUrl?: string, folder?: string, reused?: boolean }>, unknown?: string[], builtIn?: string[], notBuilt?: string[] }
+        const v = value as { application?: string, folder?: string, results?: Array<{ screen: string, ok: boolean, failedAt?: string, error?: string, previewUrl?: string, folder?: string, reused?: boolean }>, unknown?: string[], builtIn?: string[], notBuilt?: string[], onlyListed?: boolean }
         const rs = v.results ?? []
         const lines = rs.map(r => (r.ok
           ? `OK   ${r.screen}${r.reused ? ' (already built)' : ''}${r.previewUrl ? ` -> ${r.previewUrl}` : ''}`
@@ -753,6 +802,7 @@ export function apply(ctx: Context, config: Config) {
         return [{
           type: 'text' as const,
           text: `Application "${String(v.application)}": ${String(rs.length - bad)} of ${String(rs.length)} screens built under ${String(v.folder)}.\n${lines.join('\n')}`
+            + `${v.onlyListed ? '\nOnly the screens named in the request were built. Do not build others unless the user asks.' : ''}`
             + `${v.builtIn?.length ? `\nSkipped (built into every application): ${v.builtIn.join(', ')}.` : ''}`
             + `${v.unknown?.length ? `\nNot in the plan: ${v.unknown.join(', ')}.` : ''}`
             + `${v.notBuilt?.length ? `\nPlanned but not built this time: ${v.notBuilt.join(', ')} (call again with "screens" to build them).` : ''}`
@@ -761,8 +811,8 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     async execute(args, exec) {
-      const { plan } = await ensurePlan(args.prompt, args.replan, args.model, exec.signal)
-      const { screens, unknown, builtIn } = pickScreens(plan, args.screens, args.mvpOnly)
+      const { plan, wanted } = await ensurePlan(args.prompt, args.replan, args.model, exec.signal, args.screens)
+      const { screens, unknown, builtIn } = wanted.length ? pickScreens(plan, wanted) : pickScreens(plan, args.screens, args.mvpOnly)
       if (!screens.length) throw new Error(`humantoai_build_app: nothing to build${unknown.length ? ` (not in the plan: ${unknown.join(', ')})` : ''}${builtIn.length ? ` (${builtIn.join(', ')} is built into every application and is never generated)` : ''}.`)
       const results: Array<Record<string, unknown>> = []
       for (const screen of screens) {
@@ -771,7 +821,7 @@ export function apply(ctx: Context, config: Config) {
         try {
           const regenerate = args.regenerate === true ? { regenerate: true } : {}
           const hum = await step('humantoai_generate', {
-            prompt: `${screen.name} screen of the ${plan.application}: ${screen.purpose}`,
+            prompt: `${screen.name} screen of the ${plan.application}${screen.purpose ? `: ${screen.purpose}` : ''}`,
             application: plan.application,
             screen: screen.name,
             ...(args.model ? { model: args.model } : {}),
@@ -807,12 +857,14 @@ export function apply(ctx: Context, config: Config) {
       const doneSlugs = new Set(screens.map(s => s.slug))
       return {
         application: plan.application,
-        folder: join(config.tempDir, plan.slug),
-        planFile: join(config.tempDir, plan.slug, 'plan.json'),
+        folder: applicationDir(config.tempDir, plan.slug),
+        planFile: planFile(config.tempDir, plan.slug),
         results,
         unknown,
         builtIn,
-        notBuilt: plan.screens.filter(s => !doneSlugs.has(s.slug)).map(s => s.name),
+        // not offered when the user listed the screens: the chat model would go on and build them
+        notBuilt: wanted.length ? [] : plan.screens.filter(s => !doneSlugs.has(s.slug)).map(s => s.name),
+        ...(wanted.length ? { onlyListed: true } : {}),
       }
     },
   }))

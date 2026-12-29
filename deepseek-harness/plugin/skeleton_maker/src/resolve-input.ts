@@ -66,7 +66,7 @@ function parseJson(text: string, what: string): unknown {
 }
 
 /**
- * The application folder a stage file lives in: for "<app>/<stage>/<uuid>.json" that is "<app>".
+ * The screen folder a stage file lives in: for "<screen version folder>/<stage>/<uuid>.json" that is "<screen version folder>".
  * undefined when the path doesn't have that shape (e.g. the input was passed by value).
  */
 export function appDirFromSource(source: string | undefined, stage: string): string | undefined {

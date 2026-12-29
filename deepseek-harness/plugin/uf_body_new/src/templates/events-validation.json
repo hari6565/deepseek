@@ -10,11 +10,6 @@
       "listenerType": "type1"
      },
      {
-      "key": "searchFilter",
-      "label": "searchFilter",
-      "listenerType": "type1"
-     },
-     {
       "key": "closeHandler",
       "label": "closeHandler",
       "listenerType": "type1"
@@ -24,11 +19,6 @@
      {
       "key": "copyFormData",
       "label": "copyFormData",
-      "listenerType": "type2"
-     },
-     {
-      "key": "searchFilter",
-      "label": "searchFilter",
       "listenerType": "type2"
      }
     ],
@@ -389,11 +379,6 @@
       "listenerType": "type2"
      },
      {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
-      "listenerType": "type2"
-     },
-     {
       "key": "getFormData",
       "label": "getFormData",
       "listenerType": "type2"
@@ -496,11 +481,6 @@
       "listenerType": "type1"
      },
      {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
-     },
-     {
       "key": "hasDataHandler",
       "label": "hasDataHandler",
       "listenerType": "type1"
@@ -590,11 +570,6 @@
      {
       "key": "triggerExternalButtonClick",
       "label": "triggerExternalButtonClick",
-      "listenerType": "type2"
-     },
-     {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
       "listenerType": "type2"
      },
      {
@@ -1820,11 +1795,6 @@
       "listenerType": "type2"
      },
      {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
-      "listenerType": "type2"
-     },
-     {
       "key": "getFormData",
       "label": "getFormData",
       "listenerType": "type2"
@@ -1889,11 +1859,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -2033,11 +1998,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -2172,11 +2132,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -2315,11 +2270,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -2671,11 +2621,6 @@
       "listenerType": "type2"
      },
      {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
-      "listenerType": "type2"
-     },
-     {
       "key": "getFormData",
       "label": "getFormData",
       "listenerType": "type2"
@@ -2876,11 +2821,6 @@
       "listenerType": "type2"
      },
      {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
-      "listenerType": "type2"
-     },
-     {
       "key": "getFormData",
       "label": "getFormData",
       "listenerType": "type2"
@@ -3068,11 +3008,6 @@
      {
       "key": "bindTran",
       "label": "bindTran",
-      "listenerType": "type2"
-     },
-     {
-      "key": "bindFileHandler",
-      "label": "bindFileHandler",
       "listenerType": "type2"
      },
      {
@@ -4879,11 +4814,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -5013,11 +4943,6 @@
       "key": "pushToRedisHandler",
       "label": "pushToRedisHandler",
       "listenerType": "type1"
-     },
-     {
-      "key": "callExternalApi",
-      "label": "callExternalApi",
-      "riseType": "rise"
      }
     ],
     "riseListen": [
@@ -5862,11 +5787,6 @@
      {
       "key": "clearHandler",
       "label": "clearHandler",
-      "listenerType": "type2"
-     },
-     {
-      "key": "showArtifactAsTab",
-      "label": "showArtifactAsTab",
       "listenerType": "type2"
      },
      {

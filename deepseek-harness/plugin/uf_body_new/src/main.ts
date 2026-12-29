@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
+import { placeOf, serializedKey, versionDir } from '../../shared/storage.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { toVarName } from './builders/var-name.ts'
 import { fillStaticOptions } from './builders/static-options.ts'
@@ -26,7 +27,7 @@ export interface Config {
   afkClientCode: string
   afkCategoryCode: string
   afkGroupCode: string
-  /** Base folder. Bundles go to <application>/uf_body_new/, the application folder being the one the skeleton_maker file is in. */
+  /** Base folder. Bundles go to uf_body_new/ beside the skeleton_maker file they were built from. */
   tempDir: string;
 }
 
@@ -60,7 +61,7 @@ function normalizeNames(node: InputNode): void {
  * model places them), so there is no auto-layout step here -- and the tree
  * may nest arbitrarily deep rather than uf_body's fixed 3-level shape.
  */
-function generate(body: unknown, afk: Config): GenerateJsonResult {
+function generate(body: unknown, afk: Config & { afk?: string }): GenerateJsonResult {
   const root: InputNode = validateRequest(body)
   // names that break the variable rules (a tree from another source) are fixed before anything is built from them
   normalizeNames(root)
@@ -166,16 +167,20 @@ export function apply(ctx: Context, config: Config) {
       const basicNodeTreeData = resolveNodeTreeInput(args.filePath, args.nodeTree, args.nodedata)
       const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
       const screenDir = appDirFromSource(source, 'skeleton_maker');
-      // A screen is known by its folder name: the name events on other screens use to open it.
-      const folderName = screenDir && basename(screenDir) !== 'untitled' ? basename(screenDir) : undefined;
+      // A screen is known by its key: its AFK is the name events on other screens use to open it, and the key is
+      // built from the same folders the files are stored in.
+      const place = placeOf(source);
+      const stored = place && place.screen !== 'untitled' ? place : undefined;
+      const folderName = stored?.screen
+        ?? (!place && screenDir && basename(screenDir) !== 'untitled' ? basename(screenDir) : undefined);
       const body: GenerateJsonRequest & { artifactName?: string } = {
         nodeTree: basicNodeTreeData as InputNode[],
         artifactName: folderName ?? args.artifactName,
       }
-      const response = generate(body, config);
-      // One file per application: <app>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
+      const response = generate(body, { ...config, ...(stored ? { afk: serializedKey(stored) } : {}) });
+      // One file per screen: <version folder>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
       // from, so running again overwrites it instead of adding another.
-      const outDir = join(screenDir ?? join(config.tempDir, 'untitled'), 'uf_body_new');
+      const outDir = join(screenDir ?? versionDir(config.tempDir, 'untitled', 'untitled'), 'uf_body_new');
       mkdirSync(outDir, { recursive: true });
       const filePath = join(outDir, `${runIdFromPath(source) ?? randomUUID()}.json`);
       writeFileSync(filePath, JSON.stringify(response, null, 2));

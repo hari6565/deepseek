@@ -573,7 +573,9 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
               _type: 'select',
               selectionList: [
                 'rectangle',
-                'rounded'
+                'rounded',
+                'badge',
+                'progressBar'
               ],
               value: '',
               enabled: true
@@ -602,6 +604,20 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
                     name: 'icon',
                     _label: 'Icon',
                     _type: 'iconsearch',
+                    value: '',
+                    enabled: true
+                  },
+                  endValue: {
+                    name: 'endValue',
+                    _label: 'End Value',
+                    _type: 'number',
+                    value: 0,
+                    enabled: true
+                  },
+                  description: {
+                    name: 'description',
+                    _label: 'Description',
+                    _type: 'string',
                     value: '',
                     enabled: true
                   }
@@ -2883,7 +2899,15 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
   tab_header: {
     source: 'catalog',
     component: 'TabHeader',
-    props: [],
+    props: [
+      {
+        name: 'renderOnLoad',
+        _label: 'Render On Load',
+        _type: 'boolean',
+        value: false,
+        enabled: true
+      },
+    ],
   },
   table: {
     source: 'verified',
@@ -2934,6 +2958,20 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
       },
       {
         name: 'search',
+        _type: 'boolean',
+        value: false,
+        enabled: true
+      },
+      {
+        name: 'enableSearchPopupBlur',
+        _label: 'Enable Search Popup Blur',
+        _type: 'boolean',
+        value: true,
+        enabled: true
+      },
+      {
+        name: 'closePopupOnSearch',
+        _label: 'Close Popup on Search',
         _type: 'boolean',
         value: false,
         enabled: true
@@ -3326,6 +3364,13 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
                 'bottom'
               ],
               value: 'top',
+              enabled: true
+            },
+            showIndexInHeaderText: {
+              name: 'showIndexInHeaderText',
+              _label: 'Show Group Index in Header',
+              _type: 'boolean',
+              value: false,
               enabled: true
             }
           }

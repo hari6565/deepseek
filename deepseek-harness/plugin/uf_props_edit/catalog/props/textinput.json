@@ -103,6 +103,14 @@
             "value": "top",
             "enabled": true,
             "_description": "Which side of the control the caption sits on: `left`, `top`, `right` or `bottom`."
+          },
+          "showIndexInHeaderText": {
+            "name": "showIndexInHeaderText",
+            "_label": "Show Group Index in Header",
+            "_type": "boolean",
+            "value": false,
+            "enabled": true,
+            "_description": "Inside a repeating group, adds the group number after the header text."
           }
         }
       },

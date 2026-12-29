@@ -3,7 +3,8 @@
  * which are checked against what each component offers and stored on the screen as `events.flows`.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, join } from 'node:path'
+import { listScreens, placeOf } from '../../shared/storage.ts'
 import { BRANCHES, MAX_ACTIONS, SCREEN_HANDLERS, UNSUPPORTED, flowsOf, kindOf, offeredFor, paramsOf } from '../../uf_body_new/src/builders/events.ts'
 import type { Action, Flows } from '../../uf_body_new/src/builders/events.ts'
 
@@ -11,25 +12,50 @@ import type { Action, Flows } from '../../uf_body_new/src/builders/events.ts'
 export interface ScreenRef { name: string, id: string }
 export interface ScreenFile extends ScreenRef { folder: string, file: string }
 
-/** Every screen of the application "file" (<app>/<screen>/humantoai/x.json) belongs to; none for a one-screen application. */
+/** Every screen of the application "file" belongs to; none for a file outside the storage structure. */
 export function screensAround(tempDir: string, file: string): ScreenFile[] {
-  const app = dirname(dirname(dirname(resolve(file))))
-  if (app === resolve(tempDir) || !existsSync(app)) return []
+  const here = placeOf(file)
+  if (!here) return []
   const out: ScreenFile[] = []
-  for (const entry of readdirSync(app, { withFileTypes: true })) {
-    const stage = join(app, entry.name, 'humantoai')
-    if (!entry.isDirectory() || !existsSync(stage)) continue
+  for (const { screen, dir } of listScreens(tempDir, here.application)) {
+    const stage = join(dir, 'humantoai')
+    if (!existsSync(stage)) continue
     const newest = readdirSync(stage).filter(f => f.endsWith('.json')).map(f => join(stage, f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]
     // the screen's own id: stable across edits, as its file keeps its name
-    if (newest) out.push({ name: entry.name, id: basename(newest, '.json').replace(/-/g, ''), folder: join(app, entry.name), file: newest })
+    if (newest) out.push({ name: screen, id: basename(newest, '.json').replace(/-/g, ''), folder: dir, file: newest })
   }
   return out
 }
 
+/** "... in Create Form ...", with or without quotes around the name. */
+export const namedScreen = (request: string, name: string): boolean =>
+  new RegExp(`\\b(?:in|on|from)\\s+(?:the\\s+)?["'“‘]?${name.split(/[^a-z0-9]+/i).filter(Boolean).join('[\\s_-]*')}\\b`, 'i').test(request)
+
 /** The screen the request says it is about: "... the Submit button in Create Form ...". */
 export function triggerScreen<T extends ScreenRef>(request: string, screens: T[]): T | undefined {
-  return screens.find(s => new RegExp(`\\b(?:in|on|from)\\s+(?:the\\s+)?${s.name.split(/[^a-z0-9]+/i).filter(Boolean).join('[\\s_-]*')}\\b`, 'i').test(request))
+  return screens.find(s => namedScreen(request, s.name))
 }
+
+/** "add a Get button near Save, and when I click it open ...": what to add, and what should happen. */
+export interface AddAndEvent { add: string, event: string, name: string, kind: string }
+
+const NEW_PART = /\b(?:add|insert|create|put|place|need|want)\b\s+(?:(?:to|add|a|an|one|the|new|another)\s+)*["“']?([^"“”'\n,.]{1,40}?)["”']?\s+(button|field|textbox|text box|textarea|input|dropdown|checkbox|switch|link|icon)\b/i
+/** "add a click event to the Save button" adds no button. */
+const NOT_A_NAME = /\b(event|action|click|handler|toast|message|confirm\w*|tooltip|validation|to|on|for|in|of)\b/i
+
+export function addAndEvent(request: string): AddAndEvent | undefined {
+  const at = request.search(/\b(when|whenever|after|once|on\s+(the\s+)?click)\b/i)
+  if (at <= 0) return undefined
+  const add = request.slice(0, at).replace(/[\s,.;]*(\b(and|also|then)\b)?[\s,.;]*$/i, '').trim()
+  const found = NEW_PART.exec(add)
+  const name = found?.[1]?.trim()
+  if (!name || NOT_A_NAME.test(name)) return undefined
+  return { add, event: request.slice(at).trim(), name, kind: found![2]!.toLowerCase() }
+}
+
+/** Is a component of that name already on the screen? Then there is nothing to add. */
+export const hasComponent = (screen: unknown, name: string): boolean =>
+  partsOf(screen).some(p => [p.name, p.label].some(v => key(v) === key(name)))
 
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -82,18 +108,18 @@ const MEANING: Record<string, string> = {
   hideElement: '(target) removes one control from view', showElement: '(target) shows a hidden control',
   showArtifact: '(screen) goes to a screen as a full page: dashboard, list, report',
   showArtifactAsModal: '(screen) opens a screen in a modal for a short task: add, edit, view details',
-  showArtifactAsTab: '(screen) adds a tab showing a screen', showComponentAsPopup: '(target) opens one group of this screen as a popup',
+  showComponentAsPopup: '(target) opens one group of this screen as a popup',
   activateTab: '(target) switches a tab group to a tab (params.tabName)',
   copyFormData: '(target) copies data or the server response into the target', bindTran: '(target) fills a group from the clicked table row',
   getFormData: '(target) reads a group\'s values into this component', copyDropdownData: '(target) writes a column of the chosen option into a field',
   copySourceValue: 'first half of a dependent list: passes this value on', getSourceValue: '(target) second half: filters this list by the value of the target',
   setValueToMemory: 'remembers a value for later (params.memory)', getValueFromMemory: 'fills in a remembered value (params.memory)',
   filterValueFromMemory: 'searches with remembered values before a table loads',
-  setSearchFilters: '(target) filters a table by chosen values', searchFilter: '(target) uses a search form as a table\'s filter',
+  setSearchFilters: '(target) filters a table by chosen values',
   filterEventemitter: '(target) filters a chart or table by this choice',
   selectFirstRecord: '(target) selects the first row', resetSelection: '(target) unselects all rows', goNext: '(target) next record', goPrevious: '(target) previous record',
   saveSessionData: 'keeps this entry and lets the user add more', previousSessionData: 'shows the previous kept entry', nextSessionData: 'shows the next kept entry',
-  bindFileHandler: '(target) puts a chosen file\'s content into a field', scanHandler: '(target) scans documents into a viewer', setFileName: '(target) writes uploaded file names into a field',
+  scanHandler: '(target) scans documents into a viewer', setFileName: '(target) writes uploaded file names into a field',
   handleImageChange: '(target) separate form values per image', handleDocumentChange: '(target) separate form values per document', exportData: '(target) downloads a table: Excel, CSV, PDF',
   getSelectedImage: '(target) includes the shown image or document in a save', clearSelectedImage: '(target) removes the shown document',
   nextImage: '(target) shows the next image', previousImage: '(target) shows the previous image',
@@ -191,7 +217,6 @@ const TARGETS: Record<string, [(t: Part) => boolean, string]> = {
   bindTran: [t => t.group, 'fills a group, not one control'],
   activateTab: [t => t.type === 'tab_group', 'needs a tab group, which these screens do not have'],
   scanHandler: [t => t.type === 'documentviewer', 'needs a document viewer'],
-  bindFileHandler: [t => t.type === 'jsoneditor', 'only loads a file into a JSON editor in your code service'],
   getSourceValue: [t => t.group || t.type === 'dropdown' || t.type === 'combobox', 'needs a dropdown or combobox to read from'],
 }
 
@@ -228,8 +253,7 @@ const ASKED: Record<string, RegExp> = {
   disableElement: /disabl|gr[ae]y|lock|read.?only|inactive|unusable/i,
   enableElement: /enabl|activat|unlock|usable/i,
   showArtifactAsModal: /modal|pop ?up|dialog|window|overlay|open|add|edit|view|detail/i,
-  showArtifact: /open|go(es)? ?to|navigat|redirect|move|show|take|switch|load|display|back/i,
-  showArtifactAsTab: /\btabs?\b/i,
+  showArtifact: /open|go(es)? ?to|\brout(e|es|ed|ing)\b|navigat|redirect|move|show|take|switch|load|display|back/i,
   showComponentAsPopup: /modal|pop ?up|dialog|window|overlay/i,
   activateTab: /\btabs?\b/i,
   copyFormData: /copy|fill|bind|transfer|move|pass|send|put|same as/i,
@@ -242,7 +266,6 @@ const ASKED: Record<string, RegExp> = {
   getValueFromMemory: /remember|memory/i,
   filterValueFromMemory: /remember|memory|stored/i,
   setSearchFilters: /filter|search/i,
-  searchFilter: /filter|search|result/i,
   filterEventemitter: /filter/i,
   selectFirstRecord: /first/i,
   resetSelection: /unselect|deselect|selection|uncheck/i,
@@ -251,7 +274,6 @@ const ASKED: Record<string, RegExp> = {
   saveSessionData: /session|add more|another (entry|one)|keep (this|the|each) entry/i,
   previousSessionData: /(previous|earlier)[\w ]{0,20}(entry|entries|session|stored|kept)/i,
   nextSessionData: /(next|later)[\w ]{0,20}(entry|entries|session|stored|kept)/i,
-  bindFileHandler: /file/i,
   scanHandler: /scan/i,
   setFileName: /file ?names?/i,
   handleImageChange: /(each|per|every) image/i,
@@ -390,7 +412,7 @@ export function applyEventChanges(screen: unknown, reply: unknown, request: stri
           item.target ??= item.screen
           delete item.screen
         }
-        if (UNSUPPORTED.includes(handler)) { ignored.push(`${where}: ${handler} is not generated, no template runs it yet`); continue }
+        if (UNSUPPORTED.includes(handler)) { ignored.push(`${where}: ${handler} is no longer in the event documents`); continue }
         const rise = offered[event]!.rise.includes(handler)
         const listen = offered[event]!.riseListen.includes(handler)
         if (!rise && !listen) { ignored.push(`${where}: ${handler} is not available here`); continue }

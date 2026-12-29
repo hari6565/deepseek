@@ -9,13 +9,38 @@ import type { AppliedEdit } from './edit.ts'
 // Components that would then be covered move below, and the group (and the groups under it) follow.
 
 export type AlignMode = 'row' | 'column'
-export interface AlignRequest { mode: AlignMode, nodes: string[] }
+export type AlignSide = 'left' | 'center' | 'right'
+export interface AlignRequest { mode: AlignMode, nodes: string[], side?: AlignSide }
 
 const FIRST_COL = 2
 const LAST_COL = 24
 const GAP_ROWS = 6
 
 const norm = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** Like norm, but a plural "s" does not matter either: "Export Reimbursement" names "Export Reimbursements". */
+export const loose = (v: string): string => v.toLowerCase().split(/[^a-z0-9]+/)
+  .map(w => (w.length > 3 && !w.endsWith('ss') ? w.replace(/s$/, '') : w)).join('')
+
+/** The sentence with the component names taken out, so that "Add User" or "Cost Center" is not read as an instruction. */
+export function withoutNames(text: string, labels: string[]): string {
+  let rest = text
+  for (const label of [...labels].sort((a, b) => b.length - a.length)) {
+    const words = label.split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => (w.length > 3 ? `${w.replace(/s$/i, '')}s?` : w))
+    if (words.length) rest = rest.replace(new RegExp(words.join('[^A-Za-z0-9]*'), 'gi'), ' ')
+  }
+  return rest
+}
+
+/** "right side", "to the left", "in the center": where in the group the components go. */
+function sideOf(text: string): AlignSide | undefined {
+  const at = (word: string): boolean => new RegExp(
+    `\\b${word}[\\s-]*(side|hand|corner|end|most|align)|\\balign(ed)?\\s+${word}\\b`
+    + `|\\b(to|on|in|at|towards?)\\s+(the\\s+)?${word}\\b(?!\\s+of\\s+(?!(the\\s+)?(screen|page|form|group|row)))`, 'i').test(text)
+  if (at('right')) return 'right'
+  if (at('left')) return 'left'
+  return /\bcent(er|re)(ed)?\b|\bin\s+the\s+middle\b/i.test(text) ? 'center' : undefined
+}
 
 const ROW_WORDS = /same\s*(line|row)|(one|a|single)\s+(line|row)|horizontal|side\s*by\s*side|\bin\s*line\b/i
 const COLUMN_WORDS = /same\s*col(umn)?|(one|a|single)\s+col(umn)?|vertical|one\s+(below|under)\s+(the\s+)?(other|another)|\bstack/i
@@ -25,10 +50,10 @@ export function parseAlign(instruction: string, tree: SkeletonNode): AlignReques
   const mode: AlignMode | undefined = ROW_WORDS.test(instruction) ? 'row' : COLUMN_WORDS.test(instruction) ? 'column' : undefined
   if (!mode) return undefined
   // "in Approval List screen" names the screen, not a component
-  const text = norm(instruction.replace(/\b(in|on|of)\s+(the\s+)?[\w ]{1,40}?\s+screen\b/gi, ' '))
+  const text = loose(instruction.replace(/\b(in|on|of)\s+(the\s+)?[\w ]{1,40}?\s+screen\b/gi, ' '))
   const controls = targetsOf(tree).filter(t => !t.container)
   const keys = controls
-    .flatMap(t => [t.node.nodeLabel, t.node.nodeName].map(k => ({ key: norm(k ?? ''), name: t.node.nodeName })))
+    .flatMap(t => [t.node.nodeLabel, t.node.nodeName].map(k => ({ key: loose(k ?? ''), name: t.node.nodeName })))
     .filter(k => k.key.length >= 3)
     .sort((a, b) => b.key.length - a.key.length) // longest first: "amount range" before "amount"
   let rest = text
@@ -48,8 +73,15 @@ export function parseAlign(instruction: string, tree: SkeletonNode): AlignReques
     const best = [...new Set(buttons.map(b => b.groupName))].sort((a, b) => count(b) - count(a))[0]
     nodes = buttons.filter(b => b.groupName === best).map(t => t.node.nodeName)
   }
-  return nodes.length >= 2 ? { mode, nodes } : undefined
+  if (nodes.length < 2) return undefined
+  const labels = controls.filter(t => nodes.includes(t.node.nodeName)).map(t => t.node.nodeLabel || t.node.nodeName)
+  const side = sideOf(withoutNames(instruction, labels))
+  return { mode, nodes, ...(side ? { side } : {}) }
 }
+
+/** First grid column of a block that is `width` columns wide, on the side asked for. */
+const sideStart = (side: AlignSide, width: number): number => side === 'left' ? FIRST_COL
+  : side === 'right' ? LAST_COL - width : FIRST_COL + Math.floor((LAST_COL - FIRST_COL - width) / 2)
 
 /** A component together with the label drawn above it. */
 interface Cell { node: SkeletonNode, companion?: SkeletonNode }
@@ -136,15 +168,19 @@ export function alignNodes(result: NodeTreeResult, request: AlignRequest): { res
       widths = widths.map(w => Math.min(w, each))
     }
     const total = widths.reduce((a, b) => a + b, 0) + gaps
-    let col = Math.max(FIRST_COL, Math.min(Math.min(...moving.map(c => colOf(c.node).start!)), LAST_COL - total))
+    // the side asked for, else where the left-most of them already is
+    let col = request.side ? sideStart(request.side, total)
+      : Math.max(FIRST_COL, Math.min(Math.min(...moving.map(c => colOf(c.node).start!)), LAST_COL - total))
     moving.forEach((c, i) => {
       setColumns(c, col, col + widths[i])
       col += widths[i] + 1
     })
   } else {
     // the SAME column.start for every control, stacked in the order named
-    const colStart = Math.min(...moving.map(c => colOf(c.node).start!))
-    const width = Math.min(LAST_COL - colStart, Math.max(...moving.map(c => colOf(c.node).end! - colOf(c.node).start!)))
+    const left = Math.min(...moving.map(c => colOf(c.node).start!))
+    const widest = Math.max(...moving.map(c => colOf(c.node).end! - colOf(c.node).start!))
+    const width = Math.min(LAST_COL - (request.side ? FIRST_COL : left), widest)
+    const colStart = request.side ? sideStart(request.side, width) : left
     let y = startTop
     for (const c of moving) {
       shift(c, y - top(c))

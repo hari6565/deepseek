@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { newestStageFile } from '../../shared/storage.ts'
+import { basename, dirname } from 'node:path'
 import { GROUP_KINDS } from './catalog.ts'
 import { appSlug } from './enrich.ts'
 import type { EnrichedChild, EnrichedGroup, EnrichedScreen } from './enrich.ts'
@@ -16,7 +17,7 @@ export interface Existing {
   screen: EnrichedScreen
   /** Path the screen was read from, when it came from a file. */
   source?: string
-  /** <tempDir>/<application> folder, when the file sits in <application>/humantoai/<uuid>.json. */
+  /** The screen's version folder, when the file sits in <screen version folder>/humantoai/<uuid>.json. */
   appDir?: string
 }
 
@@ -68,56 +69,13 @@ export function loadExisting(input: unknown): Existing {
     break
   }
   const screen = assertEnriched(value, source ?? 'the "filePath" value')
-  // <app>/humantoai/<uuid>.json -> <app>
+  // <screen version folder>/humantoai/<uuid>.json -> <screen version folder>
   const appDir = source && basename(dirname(source)).toLowerCase() === 'humantoai' ? dirname(dirname(source)) : undefined
   return { screen, source, appDir }
 }
 
 const labelOf = (c: Json): string => (typeof c.nodeLabel === 'string' ? c.nodeLabel : String(c.nodeName))
 const norm = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/**
- * The newest "<stage>/*.json" under tempDir, for an application (and optionally one of its screens).
- * Folders are "<app>/<stage>" (a single screen) or "<app>/<screen>/<stage>" (an application with several screens).
- * Names are matched as slugs: an exact folder name beats a loose one ("student dashboard screen" -> student_dashboard).
- */
-function newestStageFile(tempDir: string, stage: string, application?: string, screen?: string): string | undefined {
-  const slug = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  const wantApp = application ? slug(application) : undefined
-  const wantScreen = screen ? slug(screen) : undefined
-  const loose = (a: string, b: string): boolean => a.includes(b) || b.includes(a)
-  const subdirs = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.')).map(e => e.name)
-  let best: { path: string, score: number, mtime: number } | undefined
-  const consider = (segs: string[]): void => {
-    const dir = join(tempDir, ...segs, stage)
-    if (!existsSync(dir)) return
-    let score = 1
-    if (wantApp) {
-      const s = Math.max(...segs.map(seg => (seg === wantApp ? 3 : loose(seg, wantApp) ? 1 : 0)))
-      if (s === 0) return
-      score += s
-    }
-    if (wantScreen) {
-      const last = segs[segs.length - 1]
-      if (segs.length < 2) return
-      const s = last === wantScreen ? 3 : loose(last, wantScreen) ? 1 : 0
-      if (s === 0) return
-      score += s
-    }
-    for (const f of readdirSync(dir)) {
-      if (!f.toLowerCase().endsWith('.json')) continue
-      const path = join(dir, f)
-      const mtime = statSync(path).mtimeMs
-      if (!best || score > best.score || (score === best.score && mtime > best.mtime)) best = { path, score, mtime }
-    }
-  }
-  for (const app of subdirs(tempDir)) {
-    consider([app])
-    for (const sub of subdirs(join(tempDir, app))) consider([app, sub])
-  }
-  return best?.path
-}
 
 /**
  * Which application (and screen) is the user working on? With a name, that one; without, the one whose humantoai file

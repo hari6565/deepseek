@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { screenDir } from '../../shared/storage.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
@@ -78,7 +79,7 @@ export function apply(ctx: Context, config: Config) {
       + 'Afterwards skeleton_maker_edit and humantoai_add work on it like on any screen.',
     parameters: {
       imagePath: { type: 'string', required: true, description: 'Full path of the screenshot file, exactly as the user gave it.' },
-      application: { type: 'string', description: 'Optional: the application this screen belongs to (saved as <application>/<screen>/).' },
+      application: { type: 'string', description: 'Optional: the application this screen belongs to (its AFGK key).' },
       screen: { type: 'string', description: 'Optional screen name. Default: the image file name.' },
       instructions: { type: 'string', description: 'Optional: anything the user said about what to include or leave out.' },
       preview: { type: 'boolean', description: 'Default true: also run uf_body_new and uf_preview_new. false = only build the screen files.' },
@@ -104,9 +105,8 @@ export function apply(ctx: Context, config: Config) {
     async execute(args, exec) {
       const imagePath = args.imagePath.trim().replace(/^["']|["']$/g, '')
       const screenName = args.screen?.trim() || basename(imagePath, extname(imagePath))
-      const appDir = args.application?.trim()
-        ? join(config.tempDir, appSlug(args.application), appSlug(screenName))
-        : join(config.tempDir, appSlug(screenName))
+      const application = appSlug(args.application?.trim() || screenName)
+      const appDir = screenDir(config.tempDir, application, appSlug(screenName))
       const humantoaiDir = join(appDir, 'humantoai')
       const skeletonDir = join(appDir, 'skeleton_maker')
       const existingScreen = newest(humantoaiDir)

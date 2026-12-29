@@ -1,11 +1,12 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { applicationDir, listApplications } from '../../shared/storage.ts'
 import { join } from 'node:path'
 import { appIdentity, appSlug } from './enrich.ts'
 
 // An application is several screens. The planner turns "build Reimbursement application" into the list of screens
-// it needs (like the screen plan an assistant would draft), saved once as <tempDir>/<application>/plan.json. Each
+// it needs (like the screen plan an assistant would draft), saved once as plan.json in the application's folder. Each
 // screen then goes through humantoai -> skeleton_maker -> uf_body_new -> uf_preview_new into its own folder:
-//   <tempDir>/<application>/<screen>/{humantoai,skeleton_maker,uf_body_new,uf_preview_new}/<uuid>.json
+//   <application>/AFK/<screen>/AFVK/<version>/{humantoai,skeleton_maker,uf_body_new,uf_preview_new}/<uuid>.json (see shared/storage.ts)
 
 export interface PlannedScreen {
   name: string
@@ -21,6 +22,8 @@ export interface AppPlan {
   application: string
   slug: string
   screens: PlannedScreen[]
+  /** Holds only the screens the user listed; a later request without names has the rest planned. */
+  listed?: boolean
 }
 
 /**
@@ -49,7 +52,7 @@ Rules:
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Validate the model's plan; throws with the reasons so the caller can ask again. */
-export function parsePlan(parsed: unknown, requestedName: string): AppPlan {
+export function parsePlan(parsed: unknown, requestedName: string, minScreens = 2): AppPlan {
   if (!isObj(parsed) || !Array.isArray(parsed.screens)) throw new Error('the reply must be {"application":"...","screens":[...]}')
   const application = (typeof parsed.application === 'string' && parsed.application.trim()) || requestedName
   const screens: PlannedScreen[] = []
@@ -70,23 +73,23 @@ export function parsePlan(parsed: unknown, requestedName: string): AppPlan {
       mvp: s.mvp === true,
     })
   })
-  if (screens.length < 2) problems.push('an application needs at least 2 screens')
+  if (screens.length < minScreens) problems.push(`an application needs at least ${String(minScreens)} screens`)
   if (screens.length > 40) problems.push('too many screens (at most 40)')
   if (problems.length) throw new Error(problems.join('; '))
-  return { application, slug: appSlug(application), screens }
+  return { application, slug: appSlug(application), screens, ...(parsed.listed === true ? { listed: true } : {}) }
 }
 
-export const planFile = (tempDir: string, application: string): string => join(tempDir, appSlug(application), 'plan.json')
+export const planFile = (tempDir: string, application: string): string => join(applicationDir(tempDir, appSlug(application)), 'plan.json')
 
 export function loadPlan(tempDir: string, application: string): AppPlan | undefined {
   const file = planFile(tempDir, application)
   if (!existsSync(file)) return undefined
-  try { return parsePlan(JSON.parse(readFileSync(file, 'utf8')), application) } catch { return undefined }
+  try { return parsePlan(JSON.parse(readFileSync(file, 'utf8')), application, 1) } catch { return undefined }
 }
 
 export function savePlan(tempDir: string, plan: AppPlan): string {
   const file = planFile(tempDir, plan.application)
-  mkdirSync(join(tempDir, plan.slug), { recursive: true })
+  mkdirSync(applicationDir(tempDir, plan.slug), { recursive: true })
   writeFileSync(file, JSON.stringify(plan, null, 2))
   return file
 }
@@ -99,11 +102,10 @@ export function findPlan(tempDir: string, request: string): AppPlan | undefined 
   const wantWords = want.split(' ')
   const exact: AppPlan[] = []
   const related: AppPlan[] = []
-  for (const e of readdirSync(tempDir, { withFileTypes: true })) {
-    if (!e.isDirectory() || e.name.startsWith('_') || e.name.startsWith('.')) continue
-    const plan = loadPlan(tempDir, e.name)
+  for (const application of listApplications(tempDir)) {
+    const plan = loadPlan(tempDir, application)
     if (!plan) continue
-    const have = appIdentity(e.name)
+    const have = appIdentity(application)
     if (have === want) exact.push(plan)
     else {
       const haveWords = have.split(' ')
@@ -111,6 +113,81 @@ export function findPlan(tempDir: string, request: string): AppPlan | undefined 
     }
   }
   return exact[0] ?? (related.length === 1 ? related[0] : undefined)
+}
+
+// --- the screens a request lists itself --------------------------------------------------------------------
+
+const plainQuotes = (text: string): string => text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+const titled = (name: string): string => (name === name.toLowerCase() ? name.replace(/\b[a-z]/g, c => c.toUpperCase()) : name)
+/** "... A, B and C" in quotes; a single quote counts only where it cannot be an apostrophe. */
+const QUOTED = /"\s*([^"\n]{1,60}?)\s*"|(?<![a-z0-9])'\s*([^'\n]{1,60}?)\s*'(?![a-z0-9])/gi
+
+/** The application's name in a build request: "Student Management" application, application called X, X app. */
+export function requestedApp(request: string): string | undefined {
+  const text = plainQuotes(request)
+  const patterns = [
+    /["']([^"'\n]{2,60}?)["']\s*(?:application|app|portal|system)\b/i,
+    /\b(?:application|app)\s+(?:named|called)\s+["']?([^"',:.\n]{2,60}?)["']?(?=\s+(?:with|having|including)\b|\s*[,:.\n]|\s*$)/i,
+    /\b(?:for|in|of)\s+(?:(?:the|a|an|my)\s+)?["']?([^"',:.\n]{2,60}?)["']?\s+(?:application|app)\b/i,
+    /\b(?:build|create|make|generate|develop|need|want)\b\s+(?:me\s+)?(?:(?:a|an|the|my|new)\s+)*["']?([^"',:.\n]{2,60}?)["']?\s+(?:application|app|portal)\b/i,
+    /\b(?:build|create|make|generate|develop)\b\s+(?:(?:a|an|the|my|new)\s+)*["']([^"'\n]{2,60}?)["']/i,
+  ]
+  for (const pattern of patterns) {
+    const name = pattern.exec(text)?.[1]?.trim()
+    if (name && !/\b(screens?|pages?|with)\b/i.test(name)) return titled(name)
+  }
+  return undefined
+}
+
+/** Words that describe how many or how good, never a screen's name. */
+const VAGUE = new Set(('a all an and basic best better complete different following full good important main many modern more multiple necessary needed nice '
+  + 'other possible proper related relevant required screen screens page pages several some the various few one two three four five six seven eight nine ten').split(' '))
+
+/** The list in "with A, B and C screens" / "screens: A, B" / "A and B screens for X", cut into names. */
+function plainList(text: string): string[] {
+  const list = [
+    /\b(?:screens?|pages?)\s*(?::|-|–|\blike\b|\bsuch as\b|\bnamed\b|\bcalled\b|\bare\b|\bnamely\b|\bincluding\b)\s*([\s\S]+)$/i,
+    /\b(?:with|having|including|containing)\s+(?:the\s+)?(?:screens|pages)\s+([\s\S]+)$/i,
+    /\b(?:with|having|including|containing|only)\s+([\s\S]+?)\s*\b(?:screens?|pages?)\b/i,
+    /:\s*([^:]+?)\s*\b(?:screens?|pages?)\b/i,
+    /\b(?:build|create|make|generate|need|want)\b\s+([\s\S]+?)\s*\b(?:screens?|pages?)\b\s+(?:for|in|of)\b/i,
+  ].map(pattern => pattern.exec(text)?.[1]).find(Boolean)
+  if (!list) return []
+  const names = list.split(/\s*(?:,|;|\n|&|\band\b|\balso\b)\s*/i).map(part => part
+    .replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '')
+    .replace(/^(?:(?:a|an|the|only|just)\s+)+/i, '')
+    .replace(/\s*\b(?:screens?|pages?)\b.*$/i, '')
+    .replace(/[\s.:!?"']+$/, '').trim()).filter(Boolean)
+  // a description ("screens for adding students", "admin modules"), not a list of names
+  if (names.some(n => /^(for|to|that|which|where|with|of)\b/i.test(n) || /\b(modules?|roles|features?|functionality)$/i.test(n) || n.split(/\s+/).length > 5)) return []
+  return names.filter(n => !/\b(ui|design)\b/i.test(n) && !n.toLowerCase().split(/\s+/).every(w => VAGUE.has(w) || /^\d+$/.test(w)))
+}
+
+/** The screen names the request itself lists; none when it only names the application. */
+export function namedScreens(request: string): string[] {
+  const text = plainQuotes(request)
+  const app = requestedApp(text)
+  const appKey = app ? appSlug(app) : ''
+  const saysScreens = /\b(screens?|pages?)\b/i.test(text)
+  const quoted = [...text.matchAll(QUOTED)].map(m => (m[1] ?? m[2] ?? '').trim()).filter(n => n && appSlug(n) !== appKey)
+  // without the word "screen", quoted words after "with" are screens unless the sentence is about parts of one
+  const quotedAreScreens = saysScreens || (/\b(with|having|including|containing|only)\b/i.test(text)
+    && !/\b(buttons?|fields?|columns?|dropdowns?|options?|features?|themes?|colou?rs?)\b/i.test(text))
+  const names = quoted.length && quotedAreScreens ? quoted : saysScreens ? plainList(text) : []
+  const seen = new Set<string>()
+  return names.map(titled).filter(n => !seen.has(appSlug(n)) && Boolean(seen.add(appSlug(n))))
+}
+
+const singular = (name: string): string => appSlug(name).replace(/s(?=_|$)/g, '')
+
+/** The plan with every listed screen in it: one it has (singular or plural) stays, a new one is added. */
+export function withScreens(plan: AppPlan, names: string[]): AppPlan {
+  const screens = [...plan.screens]
+  for (const name of names) {
+    if (isBuiltInScreen(name) || screens.some(s => singular(s.name) === singular(name))) continue
+    screens.push({ name, slug: appSlug(name), module: '', purpose: '', mvp: true })
+  }
+  return { ...plan, screens }
 }
 
 /** Which planned screens to build: the names asked for (loose match), else the MVP set, else all. */
@@ -122,7 +199,7 @@ export function pickScreens(plan: AppPlan, names?: string[], mvpOnly?: boolean):
     for (const n of names) {
       if (isBuiltInScreen(n)) { builtIn.push(n); continue }
       const want = appSlug(n)
-      const hit = plan.screens.find(s => s.slug === want) ?? plan.screens.find(s => s.slug.includes(want) || want.includes(s.slug))
+      const hit = plan.screens.find(s => s.slug === want) ?? plan.screens.find(s => singular(s.name) === singular(n)) ?? plan.screens.find(s => s.slug.includes(want) || want.includes(s.slug))
       if (!hit) unknown.push(n)
       else if (!out.includes(hit)) out.push(hit)
     }

@@ -9,7 +9,7 @@
   "sourceNodeId": "72ebeac5b23e4682bfef0f12fa6cc635",
   "instanceCount": 1,
   "kind": "props",
-  "count": 12,
+  "count": 14,
   "props": [
     {
       "name": "tableName",
@@ -67,6 +67,22 @@
       "value": false,
       "enabled": true,
       "_description": "Shows the table-wide search box."
+    },
+    {
+      "name": "enableSearchPopupBlur",
+      "_label": "Enable Search Popup Blur",
+      "_type": "boolean",
+      "value": true,
+      "enabled": true,
+      "_description": "Blurs the screen behind the search popup. Needs search on."
+    },
+    {
+      "name": "closePopupOnSearch",
+      "_label": "Close Popup on Search",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true,
+      "_description": "Closes the search popup on Search or Clear. Needs search on."
     },
     {
       "name": "tableActions",

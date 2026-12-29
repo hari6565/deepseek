@@ -131,6 +131,8 @@ function settle(type: string, props: Json, added: Json): void {
   }
   if (added.dynamic === true) { on('static', false); on('dynamic', true) }
   if (props.multiSelect === true) on('isArray', true)
+  // both belong to the search popup, which only the search button opens
+  if (added.enableSearchPopupBlur === true || added.closePopupOnSearch === true) on('search', true)
   if (type === 'progress' && typeof props.staticValue === 'number') props.staticValue = Math.min(100, Math.max(0, props.staticValue))
   if (type === 'slider') {
     for (const key of ['min', 'max', 'step']) if (props[key] !== undefined && !Number.isFinite(Number(props[key]))) delete props[key]

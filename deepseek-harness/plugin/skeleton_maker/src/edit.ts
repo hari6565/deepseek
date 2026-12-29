@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { newestStageFile } from '../../shared/storage.ts'
+import { existsSync, readFileSync } from 'node:fs'
 import { alignNodes, parseAlign } from './align.ts'
 import type { AlignRequest } from './align.ts'
 import { checkTree } from './build.ts'
@@ -43,49 +43,6 @@ export function loadSkeleton(path: string): LoadedSkeleton {
   }
   const edits = Array.isArray(parsed.layoutEdits) ? parsed.layoutEdits.filter(isSavedEdit) : []
   return { result: { nodeTree: tree as SkeletonNode[] }, source: clean, edits }
-}
-
-/**
- * The newest "<stage>/*.json" under tempDir, for an application (and optionally one of its screens).
- * Folders are "<app>/<stage>" (a single screen) or "<app>/<screen>/<stage>" (an application with several screens).
- * Names are matched as slugs: an exact folder name beats a loose one ("student dashboard screen" -> student_dashboard).
- */
-function newestStageFile(tempDir: string, stage: string, application?: string, screen?: string): string | undefined {
-  const slug = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  const wantApp = application ? slug(application) : undefined
-  const wantScreen = screen ? slug(screen) : undefined
-  const loose = (a: string, b: string): boolean => a.includes(b) || b.includes(a)
-  const subdirs = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.')).map(e => e.name)
-  let best: { path: string, score: number, mtime: number } | undefined
-  const consider = (segs: string[]): void => {
-    const dir = join(tempDir, ...segs, stage)
-    if (!existsSync(dir)) return
-    let score = 1
-    if (wantApp) {
-      const s = Math.max(...segs.map(seg => (seg === wantApp ? 3 : loose(seg, wantApp) ? 1 : 0)))
-      if (s === 0) return
-      score += s
-    }
-    if (wantScreen) {
-      const last = segs[segs.length - 1]
-      if (segs.length < 2) return
-      const s = last === wantScreen ? 3 : loose(last, wantScreen) ? 1 : 0
-      if (s === 0) return
-      score += s
-    }
-    for (const f of readdirSync(dir)) {
-      if (!f.toLowerCase().endsWith('.json')) continue
-      const path = join(dir, f)
-      const mtime = statSync(path).mtimeMs
-      if (!best || score > best.score || (score === best.score && mtime > best.mtime)) best = { path, score, mtime }
-    }
-  }
-  for (const app of subdirs(tempDir)) {
-    consider([app])
-    for (const sub of subdirs(join(tempDir, app))) consider([app, sub])
-  }
-  return best?.path
 }
 
 /** The screen to edit: the one named, else the one whose skeleton file was written most recently. */
@@ -305,7 +262,7 @@ export async function editSkeleton(cfg: LayoutConfig, loaded: LoadedSkeleton, in
   const align = parseAlign(instruction, root)
   if (align) {
     const aligned = alignNodes(loaded.result, align)
-    return { ...aligned, summary: `placed ${String(align.nodes.length)} components in the same ${align.mode}` }
+    return { ...aligned, summary: `placed ${String(align.nodes.length)} components in the same ${align.mode}${align.side ? `, ${align.side} side` : ''}` }
   }
   const baseline = new Set(checkTree(loaded.result))
   const conversation: ChatMessage[] = [

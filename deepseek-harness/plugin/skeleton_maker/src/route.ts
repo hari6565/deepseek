@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
+import { listScreens, screenDir, type SavedScreen } from '../../shared/storage.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-tools'
 import { createUserMessage } from '../../../packages/llm/llm/src/message.ts'
-import { parseAlign } from './align.ts'
+import { loose, parseAlign, withoutNames } from './align.ts'
 import type { AlignRequest } from './align.ts'
 import type { SkeletonNode } from './build.ts'
 
@@ -20,28 +21,19 @@ export const WRONG_TOOLS = new Set([
 
 export interface AlignHit { path: string, app: string, screen?: string, request: AlignRequest }
 
-const norm = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '')
-
 /** True when the sentence also asks to create or add something (then it is not only an alignment). */
 function asksForNewThings(text: string, labels: string[]): boolean {
-  let rest = text
   // "Add User" is a button's name, not a request to add: take the component names out first
-  for (const label of [...labels].sort((a, b) => b.length - a.length)) {
-    const words = label.split(/[^A-Za-z0-9]+/).filter(Boolean)
-    if (words.length) rest = rest.replace(new RegExp(words.join('[^A-Za-z0-9]*'), 'gi'), ' ')
-  }
-  return /\b(add|create|build|generate|insert)\b/i.test(rest)
+  return /\b(add|create|build|generate|insert)\b/i.test(withoutNames(text, labels))
 }
 
 /** The built screen the sentence is about: it must have at least two of the named components. */
 export function findAlignScreen(tempDir: string, text: string): AlignHit | undefined {
   if (!existsSync(tempDir)) return undefined
-  const folders = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.')).map(e => e.name)
-  const said = norm(text)
+  const said = loose(text)
   let best: (AlignHit & { score: number, mtime: number }) | undefined
-  const consider = (app: string, screen?: string): void => {
-    const dir = join(tempDir, app, ...(screen ? [screen] : []), 'skeleton_maker')
+  const consider = ({ application: app, screen, dir: saved }: SavedScreen): void => {
+    const dir = join(saved, 'skeleton_maker')
     if (!existsSync(dir)) return
     for (const file of readdirSync(dir)) {
       if (!file.toLowerCase().endsWith('.json')) continue
@@ -54,20 +46,18 @@ export function findAlignScreen(tempDir: string, text: string): AlignHit | undef
       const labels = tree.children.flatMap(g => (g.children ?? []).filter(n => request.nodes.includes(n.nodeName)).map(n => n.nodeLabel || n.nodeName))
       if (asksForNewThings(text, labels)) continue
       // the screen named in the sentence wins, then the application, then the most components matched
-      const score = (screen && said.includes(norm(screen)) ? 1000 : 0) + (said.includes(norm(app)) ? 100 : 0) + request.nodes.length
+      const score = (said.includes(loose(screen)) ? 1000 : 0) + (said.includes(loose(app)) ? 100 : 0) + request.nodes.length
       const mtime = statSync(path).mtimeMs
       if (!best || score > best.score || (score === best.score && mtime > best.mtime)) {
-        best = { path, app, ...(screen ? { screen } : {}), request, score, mtime }
+        best = { path, app, screen, request, score, mtime }
       }
     }
   }
-  for (const app of folders(tempDir)) {
-    consider(app)
-    for (const screen of folders(join(tempDir, app))) consider(app, screen)
-  }
+  for (const at of listScreens(tempDir)) consider(at)
   if (!best) return undefined
   const { score: _score, mtime: _mtime, ...hit } = best
-  return hit
+  // edits go to the working version of that screen
+  return { ...hit, path: join(screenDir(tempDir, hit.app, hit.screen!), 'skeleton_maker', basename(hit.path)) }
 }
 
 export function reminderFor(hit: AlignHit, sentence: string): string {
