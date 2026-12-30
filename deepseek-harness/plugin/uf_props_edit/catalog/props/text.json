@@ -9,7 +9,7 @@
   "sourceNodeId": "57192a52c86e4d85bc9e93f967d77737",
   "instanceCount": 3,
   "kind": "props",
-  "count": 5,
+  "count": 6,
   "props": [
     {
       "name": "static",
@@ -138,6 +138,12 @@
         }
       },
       "_description": "Icon drawn with the text; sub-props set which side it sits on and its size."
+    },
+    {
+      "name": "isRequired",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
     }
   ]
 }

@@ -1,18 +1,17 @@
 import type { GroupType, InputNode, NodeGrid } from '../types.ts'
 import { appearanceFor } from '../templates/appearance.templates.ts'
 import { elementInfoFor } from '../templates/element-info.templates.ts'
+import { importantClasses } from './important.ts'
+import { toVarName } from './var-name.ts'
 
 export const CANVAS_STYLE = { gridAutoRows: '4px', columnGap: '0px', rowGap: '0px' }
 
 /**
- * The `nodeProperty.nodeName` field is a DISPLAY name, not the structural
- * `nodeName` identifier -- it holds `nodeLabel` for every node except root,
- * whose `nodeName` is always "" in the input and is echoed back as the
- * fixed display string "Root" instead. (Verified against a real generated
- * artifact -- see uf_body's builders/common.ts for the confirming cases.)
+ * `nodeProperty.nodeName` is the node's variable-like `nodeName` (lowercase, a-z 0-9 _), never its
+ * display label; the label stays in `data.label`. Root has no name of its own and is "root".
  */
 export function nodePropertyName(node: InputNode): string {
-  return node.nodeId === 'root' ? 'Root' : node.nodeLabel
+  return node.nodeId === 'root' ? 'root' : toVarName(node.nodeName, node.nodeType)
 }
 
 /** Shared `data: { label, nodeAppearance?, nodeProperty }` block used by NDS and NDU. */
@@ -30,6 +29,18 @@ export function buildDataBlock(node: InputNode, groupType: GroupType): Record<st
   return data
 }
 
+/** Only these controls support "contentAlign" (label keeps the one it always had). */
+const ALIGNABLE = new Set(['label', 'textinput', 'textarea', 'text_to_speech', 'speech_to_text'])
+
+/** Every node (root, group and control) carries "commonprops": alignment where supported, and the tooltip settings. */
+export function commonPropsFor(node: InputNode): Record<string, unknown> {
+  return {
+    ...(ALIGNABLE.has(node.nodeType) ? { contentAlign: 'left' } : {}),
+    needTooltip: false,
+    ...node.commonprops,
+  }
+}
+
 /**
  * Shared `grid` block (classNames/style/commonprops/row/column) used by NDS
  * and UFS. Unlike uf_body, the input already carries classNames/style
@@ -38,12 +49,10 @@ export function buildDataBlock(node: InputNode, groupType: GroupType): Record<st
  */
 export function buildGridBlock(node: InputNode): Record<string, unknown> {
   const result: Record<string, unknown> = {
-    classNames: node.grid.classNames ?? '',
+    classNames: importantClasses(node.grid.classNames, Boolean(node.children)),
     style: node.grid.style ?? {},
   }
-  if (node.nodeType === 'label') {
-    result.commonprops = { contentAlign: 'left' }
-  }
+  result.commonprops = commonPropsFor(node)
   if (node.grid.row) result.row = node.grid.row
   if (node.grid.column) result.column = node.grid.column
   return result

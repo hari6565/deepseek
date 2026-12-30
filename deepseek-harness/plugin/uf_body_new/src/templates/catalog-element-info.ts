@@ -13,16 +13,13 @@
  *   'catalog'  -- the props are the catalog's own array with the catalog-only "_description"
  *                 documentation keys removed; nothing else reshaped. `component` is the catalog's name.
  *
- * hasEvents / hasValidation decide the "#<key>_events" / "#<key>_validation" reference strings
- * (no events => `events: []`). `label` is an extra top-level key only the label control carries.
+ * Events and validation are in events-validation.json, under the same keys. `label` is an extra top-level key only the label control carries.
  */
 export interface CatalogElementInfo {
   source: 'verified' | 'catalog'
   component?: string
   label?: string
   props: unknown[]
-  hasEvents: boolean
-  hasValidation: boolean
 }
 
 export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
@@ -67,14 +64,10 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   artifactgroup: {
     source: 'catalog',
     props: [],
-    hasEvents: false,
-    hasValidation: false
   },
   avatar: {
     source: 'catalog',
@@ -175,8 +168,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   barchart: {
     source: 'catalog',
@@ -251,10 +242,19 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         ]
-      }
+      },
+      {
+        "name": "chartType",
+        "_label": "Chart Type",
+        "_type": "select",
+        "selectionList": [
+          "category",
+          "transaction-volume"
+        ],
+        "value": "category",
+        "enabled": true
+      },
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   button: {
     source: 'verified',
@@ -377,8 +377,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   card: {
     source: 'catalog',
@@ -474,8 +472,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   checkbox: {
     source: 'catalog',
@@ -526,10 +522,22 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         }
-      }
+      },
+      {
+        "name": "checkedValue",
+        "_label": "Value to Send when Checked",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "uncheckedValue",
+        "_label": "Value to Send when Unchecked",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   column: {
     source: 'verified',
@@ -565,7 +573,9 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
               _type: 'select',
               selectionList: [
                 'rectangle',
-                'rounded'
+                'rounded',
+                'badge',
+                'progressBar'
               ],
               value: '',
               enabled: true
@@ -596,6 +606,20 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
                     _type: 'iconsearch',
                     value: '',
                     enabled: true
+                  },
+                  endValue: {
+                    name: 'endValue',
+                    _label: 'End Value',
+                    _type: 'number',
+                    value: 0,
+                    enabled: true
+                  },
+                  description: {
+                    name: 'description',
+                    _label: 'Description',
+                    _type: 'string',
+                    value: '',
+                    enabled: true
                   }
                 }
               ]
@@ -604,8 +628,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   combobox: {
     source: 'catalog',
@@ -726,8 +748,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   customwidget: {
     source: 'catalog',
@@ -740,8 +760,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   dateandtime: {
     source: 'catalog',
@@ -798,8 +816,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   datepicker: {
     source: 'catalog',
@@ -856,8 +872,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   divider: {
     source: 'catalog',
@@ -903,8 +917,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   documentuploader: {
     source: 'catalog',
@@ -965,8 +977,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   documentuploadpanel: {
     source: 'catalog',
@@ -1094,8 +1104,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   documentviewer: {
     source: 'catalog',
@@ -1162,8 +1170,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   dropdown: {
     source: 'catalog',
@@ -1284,8 +1290,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   dynamicactions: {
     source: 'catalog',
@@ -1320,8 +1324,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   dynamicjsonform: {
     source: 'catalog',
@@ -1528,8 +1530,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   group: {
     source: 'verified',
@@ -1541,8 +1541,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   grouparray: {
     source: 'catalog',
@@ -1583,8 +1581,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   hierarchymapper: {
     source: 'catalog',
@@ -1598,8 +1594,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   hierarchymapperselection: {
     source: 'catalog',
@@ -1617,15 +1611,11 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   hierarchymappertext: {
     source: 'catalog',
     component: 'HierarchyMapperText',
     props: [],
-    hasEvents: false,
-    hasValidation: false
   },
   icon: {
     source: 'catalog',
@@ -1696,8 +1686,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   image: {
     source: 'catalog',
@@ -1763,8 +1751,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   jsoneditor: {
     source: 'catalog',
@@ -1778,8 +1764,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   jsonviewer: {
     source: 'catalog',
@@ -1814,8 +1798,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   label: {
     source: 'verified',
@@ -1909,8 +1891,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false,
     label: ''
   },
   linechart: {
@@ -1988,8 +1968,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         ]
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   list: {
     source: 'catalog',
@@ -2072,8 +2050,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   piechart: {
     source: 'catalog',
@@ -2150,8 +2126,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         ]
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   pininput: {
     source: 'catalog',
@@ -2210,8 +2184,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   pivottable: {
     source: 'catalog',
@@ -2252,8 +2224,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   progress: {
     source: 'catalog',
@@ -2318,8 +2288,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   progressbar: {
     source: 'catalog',
@@ -2394,8 +2362,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   qrcode: {
     source: 'catalog',
@@ -2437,8 +2403,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   radio: {
     source: 'catalog',
@@ -2485,8 +2449,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   radiobutton: {
     source: 'catalog',
@@ -2544,8 +2506,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   radiogroup: {
     source: 'catalog',
@@ -2627,8 +2587,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   richtexteditor: {
     source: 'catalog',
@@ -2664,8 +2622,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   signature: {
     source: 'catalog',
@@ -2706,8 +2662,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   slider: {
     source: 'catalog',
@@ -2794,8 +2748,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   speech_to_text: {
     source: 'catalog',
@@ -2842,14 +2794,10 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   subscreen: {
     source: 'catalog',
     props: [],
-    hasEvents: true,
-    hasValidation: false
   },
   switch: {
     source: 'catalog',
@@ -2929,8 +2877,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   tab_group: {
     source: 'catalog',
@@ -2949,15 +2895,19 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   tab_header: {
     source: 'catalog',
     component: 'TabHeader',
-    props: [],
-    hasEvents: true,
-    hasValidation: false
+    props: [
+      {
+        name: 'renderOnLoad',
+        _label: 'Render On Load',
+        _type: 'boolean',
+        value: false,
+        enabled: true
+      },
+    ],
   },
   table: {
     source: 'verified',
@@ -3013,6 +2963,20 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       },
       {
+        name: 'enableSearchPopupBlur',
+        _label: 'Enable Search Popup Blur',
+        _type: 'boolean',
+        value: true,
+        enabled: true
+      },
+      {
+        name: 'closePopupOnSearch',
+        _label: 'Close Popup on Search',
+        _type: 'boolean',
+        value: false,
+        enabled: true
+      },
+      {
         name: 'tableActions',
         _type: 'boolean',
         value: false,
@@ -3057,10 +3021,15 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             }
           }
         }
-      }
+      },
+      {
+        "name": "renderOnLoad",
+        "_label": "Render On Load",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   text: {
     source: 'verified',
@@ -3185,10 +3154,14 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
             enabled: true
           }
         }
-      }
+      },
+      {
+        "name": "isRequired",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
-    hasEvents: false,
-    hasValidation: false
   },
   text_to_speech: {
     source: 'catalog',
@@ -3235,8 +3208,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   textarea: {
     source: 'verified',
@@ -3306,8 +3277,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   textinput: {
     source: 'verified',
@@ -3396,6 +3365,13 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
               ],
               value: 'top',
               enabled: true
+            },
+            showIndexInHeaderText: {
+              name: 'showIndexInHeaderText',
+              _label: 'Show Group Index in Header',
+              _type: 'boolean',
+              value: false,
+              enabled: true
             }
           }
         }
@@ -3426,10 +3402,15 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         _type: 'boolean',
         value: false,
         enabled: true
-      }
+      },
+      {
+        "name": "mask",
+        "_label": "Mask",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
     ],
-    hasEvents: true,
-    hasValidation: true
   },
   timeline: {
     source: 'catalog',
@@ -3587,8 +3568,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         enabled: true
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   timepicker: {
     source: 'catalog',
@@ -3655,8 +3634,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   treeviewer: {
     source: 'catalog',
@@ -3707,8 +3684,6 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: true,
-    hasValidation: false
   },
   xmlviewer: {
     source: 'catalog',
@@ -3744,7 +3719,490 @@ export const CATALOG_ELEMENT_INFO: Record<string, CatalogElementInfo> = {
         }
       }
     ],
-    hasEvents: false,
-    hasValidation: false
-  }
+  },
+  mobilenumberinput: {
+    source: 'catalog',
+    component: 'MobileNumberInput',
+    props: [
+      {
+        "name": "label",
+        "_label": "Label",
+        "_type": "text",
+        "value": "Mobile number",
+        "enabled": true
+      },
+      {
+        "name": "required",
+        "_label": "Required",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
+      {
+        "name": "defaultCountry",
+        "_label": "Default Country",
+        "_type": "text",
+        "value": "IN",
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_label": "Enable Header Text",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_label": "Header Text",
+              "_type": "text",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_label": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "top",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+  },
+  agentresponserenderer: {
+    source: 'catalog',
+    component: 'AgentResponseRenderer',
+    props: [
+      {
+        "name": "showOnlyFinal",
+        "_label": "Show Only Final",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      }
+    ],
+  },
+  processingtimeline: {
+    source: 'catalog',
+    component: 'ProcessingTimeLine',
+    props: [
+      {
+        "name": "Title",
+        "_label": "Title Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "SubTitle",
+        "_label": "Sub Title Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "keyValue": {
+          "name": "keyValue",
+          "_label": "keyValue",
+          "_type": "array",
+          "items": [
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "success",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Success",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#16a34a",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdCheck",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "completed",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Completed",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#16a34a",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdCheck",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "failed",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Failed",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#dc2626",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdClose",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "error",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Error",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#dc2626",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdClose",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "pending",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Pending",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#d97706",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAccessTime",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "inprogress",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "In progress",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#2563eb",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAutorenew",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "running",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Running",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#2563eb",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": "MdAutorenew",
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            },
+            {
+              "statusValue": {
+                "name": "statusValue",
+                "_label": "Status Value",
+                "_type": "text",
+                "value": "skipped",
+                "enabled": true
+              },
+              "label": {
+                "name": "label",
+                "_label": "Label",
+                "_type": "text",
+                "value": "Skipped",
+                "enabled": true
+              },
+              "colorCode": {
+                "name": "colorCode",
+                "_label": "Color Code",
+                "_type": "color",
+                "value": "#9ca3af",
+                "enabled": true
+              },
+              "icon": {
+                "name": "icon",
+                "_label": "Icon",
+                "_type": "iconsearch",
+                "value": null,
+                "enabled": true
+              },
+              "remainingSectionLabel": {
+                "name": "remainingSectionLabel",
+                "_label": "Remaining Section Label",
+                "_type": "text",
+                "value": "",
+                "enabled": true
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "FilterBy",
+        "_label": "Filter By Field Name",
+        "_type": "text",
+        "value": "",
+        "enabled": true
+      },
+      {
+        "name": "initialLoad",
+        "_label": "Initial Load",
+        "_type": "boolean",
+        "value": false,
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_label": "Enable Header Text",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_label": "Header Text",
+              "_type": "text",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_label": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "top",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+  },
+  tabs: {
+    source: 'catalog',
+    component: 'Tabs',
+    props: [
+      {
+        "name": "direction",
+        "_type": "select",
+        "selectionList": [
+          "horizontal",
+          "vertical"
+        ],
+        "value": "horizontal",
+        "enabled": true
+      },
+      {
+        "name": "enableHeaderText",
+        "_type": "conditionalBoolean",
+        "value": false,
+        "enabled": true,
+        "subSelection": {
+          "_true": {
+            "content": {
+              "name": "Header Text",
+              "_type": "string",
+              "value": "",
+              "enabled": true
+            },
+            "position": {
+              "name": "Header Position",
+              "_type": "select",
+              "selectionList": [
+                "left",
+                "top",
+                "right",
+                "bottom"
+              ],
+              "value": "",
+              "enabled": true
+            }
+          }
+        }
+      }
+    ],
+  },
 }

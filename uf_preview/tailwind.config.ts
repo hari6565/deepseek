@@ -6,6 +6,8 @@ const config: Config = {
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
+    // classes used by the previews pushed at runtime (see lib/previewClasses.ts)
+    './.preview-classes.txt',
     
   ],
   darkMode: 'class',

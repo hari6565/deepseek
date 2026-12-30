@@ -5,14 +5,19 @@ import type { GenerateJsonRequest, InputNode } from './types.ts'
 import { validateRequest } from './validate-input.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
+import { placeOf, serializedKey, versionDir } from '../../shared/storage.ts'
 import { walkTree } from './builders/walk-tree.ts'
+import { toVarName } from './builders/var-name.ts'
+import { fillStaticOptions } from './builders/static-options.ts'
+import { fitTextVariants } from './builders/text-variant.ts'
 import { buildNdp } from './builders/ndp.builder.ts'
 import { buildNds } from './builders/nds.builder.ts'
 import { buildNdu } from './builders/ndu.builder.ts'
 import { buildUfs } from './builders/ufs.builder.ts'
 import { buildUo } from './builders/uo.builder.ts'
+import { applyEvents } from './builders/events.ts'
 
 export const name = 'uf_body_new'
 export const inject = ['tools']
@@ -22,7 +27,7 @@ export interface Config {
   afkClientCode: string
   afkCategoryCode: string
   afkGroupCode: string
-  /** Base folder. Bundles go to <application>/uf_body_new/, the application folder being the one the skeleton_maker file is in. */
+  /** Base folder. Bundles go to uf_body_new/ beside the skeleton_maker file they were built from. */
   tempDir: string;
 }
 
@@ -41,6 +46,14 @@ export interface GenerateJsonResult {
   UO: unknown
 }
 
+/** Root keeps its empty name; every other node's name is made variable-like (see builders/var-name.ts). */
+function normalizeNames(node: InputNode): void {
+  for (const child of node.children ?? []) {
+    child.nodeName = toVarName(child.nodeName, child.nodeType)
+    normalizeNames(child)
+  }
+}
+
 /**
  * The expanded-catalog counterpart to uf_body: derives the five downstream
  * artifacts from a uf_skeleton_new_generate skeleton. Unlike uf_body, the
@@ -48,20 +61,30 @@ export interface GenerateJsonResult {
  * model places them), so there is no auto-layout step here -- and the tree
  * may nest arbitrarily deep rather than uf_body's fixed 3-level shape.
  */
-function generate(body: unknown, afk: Config): GenerateJsonResult {
+function generate(body: unknown, afk: Config & { afk?: string }): GenerateJsonResult {
   const root: InputNode = validateRequest(body)
+  // names that break the variable rules (a tree from another source) are fixed before anything is built from them
+  normalizeNames(root)
+  // a static dropdown / combobox shows options that fit its name, not the catalog's sample entries
+  fillStaticOptions(root)
+  // a text's font size follows the rows and columns it was given
+  fitTextVariants(root)
 
   const walked = walkTree(root)
   const walkedForUfs = walkTree(root, { sortChildrenByGrid: true })
 
   const artifactName = resolveArtifactName(root, body as GenerateJsonRequest & { artifactName?: string })
 
+  const UO = buildUo(root, { artifactName, ...afk })
+  // the handlers chosen with humantoai_events
+  applyEvents(UO, root, artifactName)
+
   return {
     NDP: buildNdp(walked),
     NDS: buildNds(walked),
     NDU: buildNdu(root, walked),
     UFS: buildUfs(walkedForUfs),
-    UO: buildUo(root, { artifactName, ...afk }),
+    UO,
   }
 }
 
@@ -107,7 +130,7 @@ export function apply(ctx: Context, config: Config) {
       },
       artifactName: {
         type: 'string',
-        description: 'Optional artifact/screen name. Defaults to the first top-level node\'s nodeName.',
+        description: 'Only for a tree that is not saved under a screen folder. A screen built from a file is always named after its folder.',
       },
     },
     output: {
@@ -142,15 +165,22 @@ export function apply(ctx: Context, config: Config) {
       // result or a bare root node -- see resolve-input.ts. validateRequest then checks the
       // tree itself (one root Canvas, valid types, ...).
       const basicNodeTreeData = resolveNodeTreeInput(args.filePath, args.nodeTree, args.nodedata)
+      const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
+      const screenDir = appDirFromSource(source, 'skeleton_maker');
+      // A screen is known by its key: its AFK is the name events on other screens use to open it, and the key is
+      // built from the same folders the files are stored in.
+      const place = placeOf(source);
+      const stored = place && place.screen !== 'untitled' ? place : undefined;
+      const folderName = stored?.screen
+        ?? (!place && screenDir && basename(screenDir) !== 'untitled' ? basename(screenDir) : undefined);
       const body: GenerateJsonRequest & { artifactName?: string } = {
         nodeTree: basicNodeTreeData as InputNode[],
-        artifactName: args.artifactName,
+        artifactName: folderName ?? args.artifactName,
       }
-      const response = generate(body, config);
-      // One file per application: <app>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
+      const response = generate(body, { ...config, ...(stored ? { afk: serializedKey(stored) } : {}) });
+      // One file per screen: <version folder>/uf_body_new/<uuid>.json, named like the skeleton_maker file it was built
       // from, so running again overwrites it instead of adding another.
-      const source = sourcePathFromInput(args.filePath, args.nodeTree, args.nodedata);
-      const outDir = join(appDirFromSource(source, 'skeleton_maker') ?? join(config.tempDir, 'untitled'), 'uf_body_new');
+      const outDir = join(screenDir ?? versionDir(config.tempDir, 'untitled', 'untitled'), 'uf_body_new');
       mkdirSync(outDir, { recursive: true });
       const filePath = join(outDir, `${runIdFromPath(source) ?? randomUUID()}.json`);
       writeFileSync(filePath, JSON.stringify(response, null, 2));

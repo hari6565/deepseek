@@ -1,0 +1,800 @@
+{
+  "infoMsg": [
+    {
+      "name": "message",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "type",
+      "_type": "select",
+      "selectionList": [
+        "none",
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "utility"
+      ],
+      "value": "success",
+      "enabled": true
+    },
+    {
+      "name": "autoClose",
+      "_label": "Auto close toast",
+      "_type": "boolean",
+      "value": true,
+      "enabled": true
+    },
+    {
+      "name": "variant",
+      "_type": "select",
+      "selectionList": [
+        "header-2",
+        "header-1",
+        "subheader-3",
+        "subheader-2",
+        "subheader-1",
+        "body-3",
+        "body-2",
+        "body-1",
+        "body-short",
+        "caption-2",
+        "caption-1",
+        "code-3",
+        "code-inline-3",
+        "code-2",
+        "code-inline-2",
+        "code-1",
+        "code-inline-1"
+      ],
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "isAsync",
+      "_label": "Execute Asynchronously",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ],
+  "confirmMsg": [
+    {
+      "name": "title",
+      "_type": "text",
+      "value": "Confirm",
+      "enabled": true
+    },
+    {
+      "name": "content",
+      "_type": "text",
+      "value": "Are you sure?",
+      "enabled": true
+    }
+  ],
+  "eventEmitter": [
+    {
+      "name": "status",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "needClearValue",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "needToast",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Path",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          },
+          "position": {
+            "name": "Type",
+            "_type": "select",
+            "selectionList": [
+              "none",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "utility"
+            ],
+            "value": "success",
+            "enabled": true
+          }
+        }
+      }
+    }
+  ],
+  "saveHandler": [
+    {
+      "name": "needClearValue",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "needToast",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Path",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          },
+          "position": {
+            "name": "Type",
+            "_type": "select",
+            "selectionList": [
+              "none",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "utility"
+            ],
+            "value": "success",
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "name": "fromSession",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ],
+  "copyFormData": [
+    {
+      "name": "parentTable",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "primaryKey",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "path",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "setValue",
+      "_type": "array",
+      "items": [
+        {
+          "source": "",
+          "target": ""
+        }
+      ],
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "isFullDataBinding",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ],
+  "showArtifactAsModal": [
+    {
+      "name": "width",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "height",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "needLabel",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Title",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          },
+          "variant": {
+            "name": "variant",
+            "_type": "select",
+            "selectionList": [
+              "display-4",
+              "display-3",
+              "display-2",
+              "display-1",
+              "header-2",
+              "header-1",
+              "subheader-3",
+              "subheader-2",
+              "subheader-1",
+              "body-3",
+              "body-2",
+              "body-1",
+              "body-short",
+              "caption-2",
+              "caption-1",
+              "code-3",
+              "code-inline-3",
+              "code-2",
+              "code-inline-2",
+              "code-1",
+              "code-inline-1"
+            ],
+            "value": "subheader-3",
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "name": "position",
+      "_type": "select",
+      "selectionList": [
+        "center",
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ],
+      "value": "center",
+      "enabled": true
+    },
+    {
+      "name": "showOverlay",
+      "_type": "boolean",
+      "value": true,
+      "enabled": true
+    },
+    {
+      "name": "Filter Conditions",
+      "_type": "array",
+      "_empty": true,
+      "items": [
+        {
+          "name": "DFD Key",
+          "_type": "asyncSelection",
+          "selectionList": [],
+          "value": "",
+          "enabled": true,
+          "_payload": {
+            "key": "",
+            "nodeType": "searchParams"
+          },
+          "subSelection": {
+            "name": "Select node Name",
+            "_type": "array",
+            "items": [
+              {
+                "name": "nodeName",
+                "_type": "apiSelection",
+                "_payload": {
+                  "key": "",
+                  "nodeType": "searchParams"
+                },
+                "selectionList": [],
+                "value": "",
+                "enabled": true,
+                "subSelection": {
+                  "name": "filter",
+                  "_type": "array",
+                  "items": [
+                    {
+                      "filterParam": {
+                        "name": "filterParam",
+                        "_type": "objectSelection",
+                        "selectionList": [],
+                        "value": {},
+                        "enabled": true
+                      },
+                      "filterValue": {
+                        "name": "filterValue",
+                        "_type": "comboBox",
+                        "selectionList": [],
+                        "value": "",
+                        "enabled": true
+                      }
+                    }
+                  ],
+                  "selectionList": [],
+                  "value": {},
+                  "enabled": true
+                }
+              }
+            ],
+            "enabled": true
+          }
+        }
+      ],
+      "selectionList": [],
+      "value": ""
+    }
+  ],
+  "showArtifact": [
+    {
+      "name": "Filter Conditions",
+      "_type": "array",
+      "_empty": true,
+      "items": [
+        {
+          "name": "DFD Key",
+          "_type": "asyncSelection",
+          "selectionList": [],
+          "value": "",
+          "enabled": true,
+          "_payload": {
+            "key": "",
+            "nodeType": "searchParams"
+          },
+          "subSelection": {
+            "name": "Select node Name",
+            "_type": "array",
+            "items": [
+              {
+                "name": "nodeName",
+                "_type": "apiSelection",
+                "_payload": {
+                  "key": "",
+                  "nodeType": "searchParams"
+                },
+                "selectionList": [],
+                "value": "",
+                "enabled": true,
+                "subSelection": {
+                  "name": "filter",
+                  "_type": "array",
+                  "items": [
+                    {
+                      "filterParam": {
+                        "name": "filterParam",
+                        "_type": "objectSelection",
+                        "selectionList": [],
+                        "value": {},
+                        "enabled": true
+                      },
+                      "filterValue": {
+                        "name": "filterValue",
+                        "_type": "comboBox",
+                        "selectionList": [],
+                        "value": "",
+                        "enabled": true
+                      }
+                    }
+                  ],
+                  "selectionList": [],
+                  "value": {},
+                  "enabled": true
+                }
+              }
+            ],
+            "enabled": true
+          }
+        }
+      ],
+      "selectionList": [],
+      "value": ""
+    }
+  ],
+  "bindTran": [
+    {
+      "name": "path",
+      "_label": "Path",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "isFullDataBinding",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ],
+  "getFormData": [
+    {
+      "name": "parentTable",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "primaryKey",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "setValueToMemory": [
+    {
+      "name": "memoryVariables",
+      "_type": "array",
+      "items": [],
+      "value": "",
+      "enabled": true,
+      "template": {
+        "key": "textinput_a",
+        "svalue": "name",
+        "isDynamic": false
+      }
+    }
+  ],
+  "getValueFromMemory": [
+    {
+      "name": "memoryVariables",
+      "_label": "Memory Variables",
+      "_type": "array",
+      "value": [],
+      "enabled": true,
+      "items": [],
+      "template": {
+        "name": "memoryVariable",
+        "_label": "Memory Variable",
+        "_type": "object",
+        "enabled": true,
+        "value": {
+          "key": {
+            "name": "key",
+            "_label": "Key",
+            "_type": "text",
+            "value": "textinput_b",
+            "enabled": true
+          },
+          "isDynamicKey": {
+            "name": "isDynamicKey",
+            "_label": "Is Dynamic Key",
+            "_type": "conditionalBoolean",
+            "value": false,
+            "enabled": true,
+            "subSelection": {
+              "_true": {
+                "formedKey": {
+                  "name": "formedKey",
+                  "_label": "Formed Key",
+                  "_type": "text",
+                  "value": "",
+                  "enabled": true
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "setSearchFilters": [
+    {
+      "name": "Filter Conditions",
+      "_type": "array",
+      "_empty": true,
+      "items": [
+        {
+          "name": "DFD Key",
+          "_type": "asyncSelection",
+          "selectionList": [],
+          "value": "",
+          "enabled": true,
+          "_payload": {
+            "key": "CK:CT001:FNGK:AF:FNK:UF-UFW:CATK:TGW01:AFGK:TGW004:AFK:events:AFVK:v1:",
+            "nodeType": "searchParams"
+          },
+          "subSelection": {
+            "name": "Select node Name",
+            "_type": "array",
+            "items": [
+              {
+                "name": "nodeName",
+                "_type": "apiSelection",
+                "_payload": {
+                  "key": "",
+                  "nodeType": "searchParams"
+                },
+                "selectionList": [],
+                "value": "",
+                "enabled": true,
+                "subSelection": {
+                  "name": "filter",
+                  "_type": "array",
+                  "items": [
+                    {
+                      "filterParam": {
+                        "name": "filterParam",
+                        "_type": "objectSelection",
+                        "selectionList": {},
+                        "value": {},
+                        "enabled": true
+                      },
+                      "filterValue": {
+                        "name": "filterValue",
+                        "_type": "comboBox",
+                        "value": "",
+                        "enabled": true
+                      }
+                    }
+                  ],
+                  "selectionList": [],
+                  "value": {},
+                  "enabled": true
+                }
+              }
+            ],
+            "enabled": true
+          }
+        }
+      ],
+      "selectionList": [],
+      "value": ""
+    },
+    {
+      "name": "bindData",
+      "_label": "Bind Data",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "needClear",
+      "_label": "Need Clear",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "loadOnSearch",
+      "_label": "Load On Search",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "controlNamesToClearFilter",
+      "_label": "Controls to Clear Filter",
+      "_type": "controlsUFMultiSelect",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "hasDataHandler": [
+    {
+      "name": "path",
+      "_label": "Path",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "scanHandler": [
+    {
+      "_type": "string",
+      "enabled": true,
+      "name": "path",
+      "selectionList": [],
+      "value": ""
+    },
+    {
+      "_label": "Scan Type",
+      "_type": "conditionalSelect",
+      "enabled": true,
+      "name": "scanType",
+      "selectionList": [
+        "FOLDER",
+        "CHEQUE"
+      ],
+      "subSelection": {
+        "CHEQUE": {
+          "jsonConfig": {
+            "_editorView": "{\r\n    \"FILE_PATH\": \"C:/dpsstoragePath/ScannedItems/\",\r\n    \"SCAN_TYPE\": \"CONNECT_RANGER\",\r\n    \"SCANNER_TYPE\": \"CHEQUE_SCANNER\",\r\n    \"MICRPARSER\": \"KE\",\r\n    \"IMG_SPEC\": {\r\n        \"1\": [\r\n            {\r\n                \"image_type\": \"TIFF\",\r\n                \"image_side\": \"F\",\r\n                \"req_for_gwy\": \"Y\",\r\n                \"image_size\": \"80\"\r\n            }\r\n        ],\r\n        \"2\": [\r\n            {\r\n                \"image_type\": \"TIFF\",\r\n                \"image_side\": \"B\",\r\n                \"req_for_gwy\": \"N\",\r\n                \"image_size\": \"50\"\r\n            }\r\n        ],\r\n        \"3\": [\r\n            {\r\n                \"image_type\": \"JPEG\",\r\n                \"image_side\": \"F\",\r\n                \"req_for_gwy\": \"Y\",\r\n                \"image_size\": \"175\"\r\n            }\r\n        ],\r\n        \"4\": [\r\n            {\r\n                \"image_type\": \"JPEG\",\r\n                \"image_side\": \"B\",\r\n                \"req_for_gwy\": \"Y\",\r\n                \"image_size\": \"70\"\r\n            }\r\n        ],\r\n        \"5\": [\r\n            {\r\n                \"image_type\": \"\",\r\n                \"image_side\": \"\",\r\n                \"req_for_gwy\": \"\",\r\n                \"image_size\": \"\"\r\n            }\r\n        ]\r\n    },\r\n    \"APP_USER_ROLES\": null,\r\n    \"LAST_DOCUMENT_NAME\": \"\",\r\n    \"TOTAL_TRAN_COUNT\": \"0\",\r\n    \"APP_ID\": \"4\",\r\n    \"TENANT_ID\": \"keeqb\"\r\n}",
+            "_label": "JSON Configuration",
+            "_payload": {
+              "config": {},
+              "language": "json"
+            },
+            "_type": "editor",
+            "enabled": true,
+            "name": "jsonConfig",
+            "value": "{ \"FILE_PATH\": \"C:/dpsstoragePath/ScannedItems/\", \"SCAN_TYPE\": \"CONNECT_RANGER\", \"SCANNER_TYPE\": \"CHEQUE_SCANNER\", \"MICRPARSER\": \"KE\", \"IMG_SPEC\": { \"1\": [ { \"image_type\": \"TIFF\", \"image_side\": \"F\", \"req_for_gwy\": \"Y\", \"image_size\": \"80\" } ], \"2\": [ { \"image_type\": \"TIFF\", \"image_side\": \"B\", \"req_for_gwy\": \"N\", \"image_size\": \"50\" } ], \"3\": [ { \"image_type\": \"JPEG\", \"image_side\": \"F\", \"req_for_gwy\": \"Y\", \"image_size\": \"175\" } ], \"4\": [ { \"image_type\": \"JPEG\", \"image_side\": \"B\", \"req_for_gwy\": \"Y\", \"image_size\": \"70\" } ], \"5\": [ { \"image_type\": \"\", \"image_side\": \"\", \"req_for_gwy\": \"\", \"image_size\": \"\" } ] }, \"APP_USER_ROLES\": null, \"LAST_DOCUMENT_NAME\": \"\", \"TOTAL_TRAN_COUNT\": \"0\", \"APP_ID\": \"4\", \"TENANT_ID\": \"keeqb\" }"
+          }
+        },
+        "FOLDER": {}
+      },
+      "value": "FOLDER"
+    }
+  ],
+  "exportData": [
+    {
+      "name": "exportFormat",
+      "_label": "Export Format",
+      "_type": "multiSelect",
+      "value": [
+        "XLSX"
+      ],
+      "selectionList": [
+        "PDF",
+        "CSV",
+        "XLSX"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "enableHeaderText",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Header Text",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          }
+        }
+      }
+    }
+  ],
+  "getSelectedImage": [
+    {
+      "name": "needClearValue",
+      "_type": "boolean",
+      "value": true,
+      "enabled": true
+    }
+  ],
+  "saveSessionData": [
+    {
+      "name": "availableGroups",
+      "_label": "Available Groups",
+      "_type": "componentsUFMultiSelect",
+      "selectionList": [],
+      "value": [],
+      "enabled": true
+    }
+  ],
+  "previousSessionData": [
+    {
+      "name": "availableGroups",
+      "_label": "Available Groups",
+      "_type": "componentsUFMultiSelect",
+      "selectionList": [],
+      "value": [],
+      "enabled": true
+    }
+  ],
+  "nextSessionData": [
+    {
+      "name": "availableGroups",
+      "_label": "Available Groups",
+      "_type": "componentsUFMultiSelect",
+      "selectionList": [],
+      "value": [],
+      "enabled": true
+    }
+  ],
+  "showComponentAsPopup": [
+    {
+      "name": "width",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "height",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "needLabel",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Title",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          },
+          "variant": {
+            "name": "variant",
+            "_type": "select",
+            "selectionList": [
+              "display-4",
+              "display-3",
+              "display-2",
+              "display-1",
+              "header-2",
+              "header-1",
+              "subheader-3",
+              "subheader-2",
+              "subheader-1",
+              "body-3",
+              "body-2",
+              "body-1",
+              "body-short",
+              "caption-2",
+              "caption-1",
+              "code-3",
+              "code-inline-3",
+              "code-2",
+              "code-inline-2",
+              "code-1",
+              "code-inline-1"
+            ],
+            "value": "subheader-3",
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "name": "position",
+      "_type": "select",
+      "selectionList": [
+        "center",
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ],
+      "value": "center",
+      "enabled": true
+    },
+    {
+      "name": "showOverlay",
+      "_type": "boolean",
+      "value": true,
+      "enabled": true
+    }
+  ],
+  "activateTab": [
+    {
+      "name": "tabName",
+      "_type": "text",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}

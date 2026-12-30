@@ -9,6 +9,14 @@
   "sourceNodeId": "199cd66f50d2470caeb5c94961d08680",
   "instanceCount": 2,
   "kind": "props",
-  "count": 0,
-  "props": []
+  "count": 1,
+  "props": [
+    {
+      "name": "renderOnLoad",
+      "_label": "Render On Load",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ]
 }

@@ -1,0 +1,65 @@
+{
+  "nodeKey": "mobilenumberinput",
+  "nodeType": "mobilenumberinput",
+  "nodeGroupType": "group",
+  "component": "MobileNumberInput",
+  "frameWork": "Nextjs",
+  "frameWorkVersion": "14.2.3",
+  "nodeVersion": "v1",
+  "kind": "props",
+  "count": 4,
+  "props": [
+    {
+      "name": "label",
+      "_label": "Label",
+      "_type": "text",
+      "value": "Mobile number",
+      "enabled": true
+    },
+    {
+      "name": "required",
+      "_label": "Required",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    },
+    {
+      "name": "defaultCountry",
+      "_label": "Default Country",
+      "_type": "text",
+      "value": "IN",
+      "enabled": true
+    },
+    {
+      "name": "enableHeaderText",
+      "_label": "Enable Header Text",
+      "_type": "conditionalBoolean",
+      "value": false,
+      "enabled": true,
+      "subSelection": {
+        "_true": {
+          "content": {
+            "name": "Header Text",
+            "_label": "Header Text",
+            "_type": "text",
+            "value": "",
+            "enabled": true
+          },
+          "position": {
+            "name": "Header Position",
+            "_label": "Header Position",
+            "_type": "select",
+            "selectionList": [
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ],
+            "value": "top",
+            "enabled": true
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useGlobal } from "@/context/GlobalContext";
+import { useInfoMsg } from "@/app/components/infoMsgHandler";
 import { Tooltip } from "./Tooltip";
 import {
   HeaderPosition,
@@ -26,6 +27,10 @@ interface CheckboxProps {
   value?: boolean;
   fillContainer?: boolean;
   contentAlign?: ContentAlign;
+  // validation
+  validationState?: 'valid' | 'invalid';
+  errorMessage?: string;
+  require?: boolean;
 }
 
 export const Checkbox: React.FC<CheckboxProps> = ({
@@ -42,13 +47,31 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   className = "",
   value,
   fillContainer = true,
-  contentAlign = "center"
+  contentAlign = "center",
+  validationState,
+  errorMessage,
+  require = false,
 }) => {
   const { theme, direction } = useGlobal();
+  const showToast = useInfoMsg();
+
+  // Show danger toast when validation fails — mirrors TextInput's validationState useEffect
+  useEffect(() => {
+    if (validationState === 'invalid' && errorMessage) {
+      showToast(errorMessage, 'danger');
+    }
+  }, [validationState, errorMessage]);
 
   const getCheckboxStyles = (): React.CSSProperties => {
     const styles: React.CSSProperties = {};
     const isDark = theme === "dark" || theme === "dark-hc";
+
+    if (validationState === "invalid") {
+      styles.backgroundColor = isDark ? "#1F2937" : "white";
+      styles.borderColor = "#EF4444";
+      styles.color = checked ? "#EF4444" : "transparent";
+      return styles;
+    }
 
     if (disabled) {
       styles.backgroundColor = isDark ? "#374151" : "#E5E7EB";
@@ -124,12 +147,12 @@ export const Checkbox: React.FC<CheckboxProps> = ({
             border-2 transition-all flex items-center justify-center
           `}
           onMouseEnter={(e) => {
-            if (!disabled && !checked) {
+            if (!disabled && !checked && validationState !== "invalid") {
               e.currentTarget.style.borderColor = "var(--hover-color)";
             }
           }}
           onMouseLeave={(e) => {
-            if (!disabled && !checked) {
+            if (!disabled && !checked && validationState !== "invalid") {
               const isDark = theme === "dark" || theme === "dark-hc";
               e.currentTarget.style.borderColor = isDark ? "#4B5563" : "#D1D5DB";
             }
@@ -152,9 +175,12 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       </div>
       {content && (
         <span
-          className={`${direction === "RTL" ? "mr-2" : "ml-2"} ${getLabelThemeClasses()} overflow-hidden text-ellipsis whitespace-nowrap flex-shrink`}
+          className={`${direction === "RTL" ? "mr-2" : "ml-2"} ${getLabelThemeClasses()} overflow-hidden text-ellipsis whitespace-nowrap flex-shrink ${className}`}
         >
           {content}
+          {require && !headerText && (
+            <span className="ml-0.5 text-red-500">*</span>
+          )}
         </span>
       )}
     </label>
@@ -167,6 +193,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       headerPosition={headerPosition}
       className={className}
       fillContainer={fillContainer}
+      required={require}
     >
       {checkboxElement}
     </CommonHeaderAndTooltip>

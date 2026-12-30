@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { placeOf } from '../../shared/storage.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -291,8 +292,11 @@ export function apply(ctx: Context, config: Config) {
       }
 
       bundle.UFS = ufs
-      mkdirSync(config.tempDir, { recursive: true })
-      const filePath = join(config.tempDir, `${randomUUID()}.json`)
+      // next to the screen it was edited from, when that file is stored by key
+      const place = typeof args.nodedata === 'string' ? placeOf(args.nodedata.trim().replace(/^["']|["']$/g, '')) : undefined
+      const dir = place ? join(place.versionDir, 'uf_props_edit') : config.tempDir
+      mkdirSync(dir, { recursive: true })
+      const filePath = join(dir, `${randomUUID()}.json`)
       writeFileSync(filePath, JSON.stringify(bundle, null, 2))
       return { UFS: ufs, appliedEdits: applied, skippedEdits: skipped, filePath }
     },

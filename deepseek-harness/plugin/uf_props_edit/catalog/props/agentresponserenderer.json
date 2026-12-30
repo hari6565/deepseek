@@ -1,0 +1,20 @@
+{
+  "nodeKey": "agentresponserenderer",
+  "nodeType": "agentresponserenderer",
+  "nodeGroupType": "group",
+  "component": "AgentResponseRenderer",
+  "frameWork": "Nextjs",
+  "frameWorkVersion": "14.2.3",
+  "nodeVersion": "v1",
+  "kind": "props",
+  "count": 1,
+  "props": [
+    {
+      "name": "showOnlyFinal",
+      "_label": "Show Only Final",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
+    }
+  ]
+}

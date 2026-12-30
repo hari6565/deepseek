@@ -45,11 +45,12 @@
             "selectionList": [
               "rectangle",
               "rounded",
-              "badge"
+              "badge",
+              "progressBar"
             ],
             "value": "",
             "enabled": true,
-            "_description": "Chip shape: `rectangle`, `rounded` or `badge`."
+            "_description": "Look of the indicator: `rectangle`, `rounded`, `badge` or `progressBar`."
           },
           "keyValue": {
             "name": "keyValue",
@@ -80,6 +81,22 @@
                   "value": "",
                   "enabled": true,
                   "_description": "Icon shown on the chip for that value."
+                },
+                "endValue": {
+                  "name": "endValue",
+                  "_label": "End Value",
+                  "_type": "number",
+                  "value": 0,
+                  "enabled": true,
+                  "_description": "progressBar only: upper limit of this range; the largest is 100%."
+                },
+                "description": {
+                  "name": "description",
+                  "_label": "Description",
+                  "_type": "string",
+                  "value": "",
+                  "enabled": true,
+                  "_description": "progressBar only: unit text shown after the value."
                 }
               }
             ],
@@ -87,7 +104,7 @@
           }
         }
       },
-      "_description": "Renders the cell value as a coloured status chip instead of plain text. The `_true` sub-props set the chip shape and the value-to-colour mapping."
+      "_description": "Cell drawn as indicator: rectangle, rounded, badge, progressBar (endValue = range limit)"
     }
   ]
 }

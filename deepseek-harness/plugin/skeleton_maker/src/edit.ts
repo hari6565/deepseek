@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { newestStageFile } from '../../shared/storage.ts'
+import { existsSync, readFileSync } from 'node:fs'
+import { alignNodes, parseAlign } from './align.ts'
+import type { AlignRequest } from './align.ts'
 import { checkTree } from './build.ts'
 import type { GridPos, NodeTreeResult, SkeletonNode } from './build.ts'
 import { complete, parseJson } from './layout-ai.ts'
@@ -15,7 +17,7 @@ type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** One layout edit, remembered in the skeleton file so it survives a re-layout of the group it sits in. */
-export interface SavedEdit { node: string, columnStart: number, columnEnd: number, rows: number }
+export interface SavedEdit { node: string, columnStart: number, columnEnd: number, rows: number, align?: AlignRequest }
 
 export interface LoadedSkeleton {
   result: NodeTreeResult
@@ -43,32 +45,17 @@ export function loadSkeleton(path: string): LoadedSkeleton {
   return { result: { nodeTree: tree as SkeletonNode[] }, source: clean, edits }
 }
 
-/** The application to edit: the one named, else the one whose skeleton file was written most recently. */
-export function findLatestSkeletonFile(tempDir: string, application?: string): string {
+/** The screen to edit: the one named, else the one whose skeleton file was written most recently. */
+export function findLatestSkeletonFile(tempDir: string, application?: string, screen?: string): string {
   if (!existsSync(tempDir)) throw new Error(`skeleton_maker_edit: nothing has been generated yet (no folder ${tempDir}).`)
-  const slug = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  const want = application ? slug(application) : undefined
-  const folders = readdirSync(tempDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.'))
-  const exact = want ? folders.filter(e => e.name === want) : []
-  let best: { path: string, mtime: number } | undefined
-  for (const entry of exact.length ? exact : folders) {
-    if (want && !exact.length && !entry.name.includes(want) && !want.includes(entry.name)) continue
-    const dir = join(tempDir, entry.name, 'skeleton_maker')
-    if (!existsSync(dir)) continue
-    for (const f of readdirSync(dir)) {
-      if (!f.toLowerCase().endsWith('.json')) continue
-      const path = join(dir, f)
-      const mtime = statSync(path).mtimeMs
-      if (!best || mtime > best.mtime) best = { path, mtime }
-    }
-  }
-  if (!best) {
-    throw new Error(want
-      ? `skeleton_maker_edit: no skeleton found for "${application}" under ${tempDir}. Run skeleton_maker_generate for it first, or pass its file as "filePath".`
+  const found = newestStageFile(tempDir, 'skeleton_maker', application, screen)
+  if (!found) {
+    const what = [application, screen].filter(Boolean).join(' / ')
+    throw new Error(what
+      ? `skeleton_maker_edit: no skeleton found for "${what}" under ${tempDir}. Build it first with skeleton_maker_generate.`
       : `skeleton_maker_edit: no skeleton_maker file found under ${tempDir}. Run skeleton_maker_generate first.`)
   }
-  return best.path
+  return found
 }
 
 // --- what the model may edit ----------------------------------------------------
@@ -148,8 +135,10 @@ export interface AppliedEdit {
   node: string
   label: string
   group: string
-  before: { columnStart: number, columnEnd: number, rows: number }
-  after: { columnStart: number, columnEnd: number, rows: number }
+  before: { columnStart: number, columnEnd: number, rows: number, rowStart?: number }
+  after: { columnStart: number, columnEnd: number, rows: number, rowStart?: number }
+  /** Set when the component was part of a "same row / same column" instruction. */
+  align?: AlignRequest
 }
 
 export interface EditOutcome {
@@ -269,6 +258,12 @@ export async function editSkeleton(cfg: LayoutConfig, loaded: LoadedSkeleton, in
   const root = loaded.result.nodeTree[0]
   const targets = targetsOf(root)
   if (targets.length === 0) throw new Error('skeleton_maker_edit: the screen has no positioned components to edit.')
+  // "same row / same column" is computed exactly, without the model (it cannot move rows)
+  const align = parseAlign(instruction, root)
+  if (align) {
+    const aligned = alignNodes(loaded.result, align)
+    return { ...aligned, summary: `placed ${String(align.nodes.length)} components in the same ${align.mode}${align.side ? `, ${align.side} side` : ''}` }
+  }
   const baseline = new Set(checkTree(loaded.result))
   const conversation: ChatMessage[] = [
     { role: 'system', content: EDIT_SYSTEM_PROMPT },
@@ -322,6 +317,8 @@ export function editedRunId(result: NodeTreeResult): string {
 /** The edit list after one more skeleton_maker_edit: the newest edit per component wins. */
 export function mergeSavedEdits(previous: SavedEdit[], applied: AppliedEdit[]): SavedEdit[] {
   const next = new Map(previous.map(e => [e.node, e]))
-  for (const a of applied) next.set(a.node, { node: a.node, columnStart: a.after.columnStart, columnEnd: a.after.columnEnd, rows: a.after.rows })
+  for (const a of applied) {
+    next.set(a.node, { node: a.node, columnStart: a.after.columnStart, columnEnd: a.after.columnEnd, rows: a.after.rows, ...(a.align ? { align: a.align } : {}) })
+  }
   return [...next.values()]
 }

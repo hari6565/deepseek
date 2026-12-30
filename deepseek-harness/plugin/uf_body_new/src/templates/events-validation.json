@@ -1,0 +1,6767 @@
+{
+ "advancesearch": {
+  "events": [
+   {
+    "name": "onSubmit",
+    "rise": [
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "agentresponserenderer": {
+  "events": []
+ },
+ "avatar": {
+  "events": []
+ },
+ "barchart": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyDropdownData",
+      "label": "copyDropdownData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "button": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveSessionData",
+      "label": "saveSessionData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "previousSessionData",
+      "label": "previousSessionData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "nextSessionData",
+      "label": "nextSessionData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerExternalButtonClick",
+      "label": "triggerExternalButtonClick",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "scanHandler",
+      "label": "scanHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goNext",
+      "label": "GoNext",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goPrevious",
+      "label": "GoPrevious",
+      "listenerType": "type2"
+     },
+     {
+      "key": "exportData",
+      "label": "exportData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSelectedImage",
+      "label": "getSelectedImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "nextImage",
+      "label": "nextImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "previousImage",
+      "label": "previousImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearSelectedImage",
+      "label": "clearSelectedImage",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onFocus",
+    "rise": [
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveSessionData",
+      "label": "saveSessionData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "previousSessionData",
+      "label": "previousSessionData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "nextSessionData",
+      "label": "nextSessionData",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerExternalButtonClick",
+      "label": "triggerExternalButtonClick",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goNext",
+      "label": "GoNext",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goPrevious",
+      "label": "GoPrevious",
+      "listenerType": "type2"
+     },
+     {
+      "key": "exportData",
+      "label": "exportData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSelectedImage",
+      "label": "getSelectedImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "nextImage",
+      "label": "nextImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "previousImage",
+      "label": "previousImage",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearSelectedImage",
+      "label": "clearSelectedImage",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "card": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "checkbox": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onFocus",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "requiredField",
+    "_label": "Required Field",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "column": {
+  "events": []
+ },
+ "combobox": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyDropdownData",
+      "label": "copyDropdownData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "customwidget": {
+  "events": []
+ },
+ "dateandtime": {
+  "events": [
+   {
+    "name": "onUpdate",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   },
+   {
+    "name": "DateValidation",
+    "_type": "select",
+    "selectionList": [
+     {
+      "key": "None",
+      "label": "Allow Any Date"
+     },
+     {
+      "key": "Future",
+      "label": "Allow Future Only"
+     },
+     {
+      "key": "FutureOrPresent",
+      "label": "Allow Present and Future"
+     },
+     {
+      "key": "Past",
+      "label": "Allow Past Only"
+     },
+     {
+      "key": "PastOrPresent",
+      "label": "Allow Present and Past"
+     }
+    ],
+    "value": "",
+    "enabled": true
+   }
+  ]
+ },
+ "datepicker": {
+  "events": [
+   {
+    "name": "onUpdate",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   },
+   {
+    "name": "DateValidation",
+    "_type": "select",
+    "selectionList": [
+     {
+      "key": "None",
+      "label": "Allow Any Date"
+     },
+     {
+      "key": "Future",
+      "label": "Allow Future Only"
+     },
+     {
+      "key": "FutureOrPresent",
+      "label": "Allow Present and Future"
+     },
+     {
+      "key": "Past",
+      "label": "Allow Past Only"
+     },
+     {
+      "key": "PastOrPresent",
+      "label": "Allow Present and Past"
+     }
+    ],
+    "value": "",
+    "enabled": true
+   }
+  ]
+ },
+ "divider": {
+  "events": []
+ },
+ "documentuploader": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [],
+    "riseListen": [
+     {
+      "key": "setFileName",
+      "label": "setFileName",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "documentuploadpanel": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [],
+    "riseListen": [
+     {
+      "key": "setFileName",
+      "label": "setFileName",
+      "listenerType": "type1"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "isRequired",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "documentviewer": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "saveSessionData",
+      "label": "saveSessionData",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "handleDocumentChange",
+      "label": "handleDocumentChange",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "dropdown": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyDropdownData",
+      "label": "copyDropdownData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "dynamicactions": {
+  "events": [
+   {
+    "name": "onLoad",
+    "riseListen": [
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "dynamicjsonform": {
+  "events": [
+   {
+    "name": "onSubmit",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "group": {
+  "events": [
+   {
+    "name": "onLoad",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerExternalButtonClick",
+      "label": "triggerExternalButtonClick",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "grouparray": {
+  "events": [
+   {
+    "name": "onLoad",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "hierarchymapper": {
+  "events": [
+   {
+    "name": "onItemClick",
+    "rise": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "scanHandler",
+      "label": "scanHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goNext",
+      "label": "GoNext",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goPrevious",
+      "label": "GoPrevious",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     }
+    ],
+    "self": [
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type2"
+     }
+    ],
+    "enabled": true
+   },
+   {
+    "name": "onItemSave",
+    "rise": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "scanHandler",
+      "label": "scanHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goNext",
+      "label": "GoNext",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goPrevious",
+      "label": "GoPrevious",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type2"
+     }
+    ],
+    "enabled": true
+   },
+   {
+    "name": "onItemUpdate",
+    "rise": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "closeHandler",
+      "label": "closeHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "scanHandler",
+      "label": "scanHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goNext",
+      "label": "GoNext",
+      "listenerType": "type2"
+     },
+     {
+      "key": "goPrevious",
+      "label": "GoPrevious",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type2"
+     }
+    ],
+    "enabled": true
+   }
+  ]
+ },
+ "hierarchymapperselection": {
+  "events": []
+ },
+ "hierarchymappertext": {
+  "events": []
+ },
+ "icon": {
+  "events": []
+ },
+ "image": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [],
+    "riseListen": [
+     {
+      "key": "handleImageChange",
+      "label": "handleImageChange",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "jsoneditor": {
+  "events": []
+ },
+ "jsonviewer": {
+  "events": []
+ },
+ "label": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "linechart": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyDropdownData",
+      "label": "copyDropdownData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "list": {
+  "events": [
+   {
+    "name": "onItemClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "mobilenumberinput": {
+  "events": [
+   {
+    "name": "onUpdate",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "piechart": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copySourceValue",
+      "label": "copySourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getSourceValue",
+      "label": "getSourceValue",
+      "listenerType": "type1"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyDropdownData",
+      "label": "copyDropdownData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "pininput": {
+  "events": [
+   {
+    "name": "onUpdate",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "pivottable": {
+  "events": [
+   {
+    "name": "onSelection",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "processingtimeline": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [],
+    "riseListen": [],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "progress": {
+  "events": []
+ },
+ "progressbar": {
+  "events": []
+ },
+ "qrcode": {
+  "events": []
+ },
+ "radio": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onFocus",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "radiobutton": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onBlur",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "radiogroup": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "richtexteditor": {
+  "events": []
+ },
+ "signature": {
+  "events": [],
+  "validation": [
+   {
+    "name": "isRequired",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true
+   }
+  ]
+ },
+ "slider": {
+  "events": [
+   {
+    "name": "onUpdate",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "speech_to_text": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setEventEmitterData",
+      "label": "setEventEmitterData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "subscreen": {
+  "events": [
+   {
+    "name": "onLoad",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "pushToRedisHandler",
+      "label": "pushToRedisHandler",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "switch": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onFocus",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "tab_group": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "tab_header": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [],
+    "riseListen": [
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "table": {
+  "events": [
+   {
+    "name": "onSelectionChange",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setSearchFilters",
+      "label": "setSearchFilters",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onSaveAll",
+    "rise": [
+     {
+      "key": "saveHandler",
+      "label": "saveHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onRowClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "bindTran",
+      "label": "bindTran",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "activateTab",
+      "label": "activateTab",
+      "listenerType": "type2"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "filterEventemitter",
+      "label": "filterEventemitter",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onLoad",
+    "rise": [
+     {
+      "key": "filterValueFromMemory",
+      "label": "filterValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "tabs": {
+  "events": [
+   {
+    "name": "onSelectTab",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "text": {
+  "events": []
+ },
+ "text_to_speech": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "textarea": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onFocus",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "select",
+    "selectionList": [
+     "Not Empty",
+     "Not Zero"
+    ],
+    "value": "",
+    "enabled": true
+   },
+   {
+    "name": "Format",
+    "_type": "select",
+    "selectionList": [
+     "Only Number",
+     "Email",
+     "St_Code",
+     "Alphabets With Space",
+     "Alphanumeric With Space",
+     "Only Uppercase",
+     "Only Lowercase",
+     "Numeric With Special Characters",
+     "Alphanumeric With Underscore Alone",
+     "Alphanumeric With Specific Special Characters",
+     "Only Numbers With 1 Decimal Values",
+     "Only Numbers With 2 Decimal Values",
+     "Only Numbers With 3 Decimal Values",
+     "Restrict Special Characters",
+     "Password Validation",
+     "Email Domain Name With Atleast 2 Characters",
+     "Restrict White Spaces",
+     "Alphabets With Special Characters",
+     "Alphabets With Underscore Alone",
+     "Alphabets With Space And Dot",
+     "First Letter Only Uppercase others Lowercase"
+    ],
+    "value": "",
+    "enabled": true
+   },
+   {
+    "name": "RangeValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true,
+    "rangeValidationProp": [
+     {
+      "name": "minValue",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "maxValue",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   },
+   {
+    "name": "LengthValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": "true",
+    "lengthValidationProps": [
+     {
+      "name": "minLength",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "maxLength",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   },
+   {
+    "name": "CustomValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": "true",
+    "customValidationProps": [
+     {
+      "name": "regex",
+      "_label": "Regular Expression",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "errorMessage",
+      "_label": "Error Message",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   }
+  ]
+ },
+ "textinput": {
+  "events": [
+   {
+    "name": "onChange",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   },
+   {
+    "name": "onBlur",
+    "rise": [
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hasDataHandler",
+      "label": "hasDataHandler",
+      "listenerType": "type1"
+     },
+     {
+      "key": "eventEmitter",
+      "label": "eventEmitter",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "getFormData",
+      "label": "getFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "triggerElement",
+      "label": "triggerElement",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ],
+  "validation": [
+   {
+    "name": "RequiredField",
+    "_type": "select",
+    "selectionList": [
+     "Not Empty",
+     "Not Zero"
+    ],
+    "value": "",
+    "enabled": true
+   },
+   {
+    "name": "Format",
+    "_type": "select",
+    "selectionList": [
+     "Only Number",
+     "Email",
+     "St_Code",
+     "Alphabets With Space",
+     "Alphanumeric With Space",
+     "Only Uppercase",
+     "Only Lowercase",
+     "Numeric With Special Characters",
+     "Alphanumeric With Underscore Alone",
+     "Alphanumeric With Specific Special Characters",
+     "Only Numbers With 1 Decimal Values",
+     "Only Numbers With 2 Decimal Values",
+     "Only Numbers With 3 Decimal Values",
+     "Restrict Special Characters",
+     "Password Validation",
+     "Email Domain Name With Atleast 2 Characters",
+     "Restrict White Spaces",
+     "Alphabets With Special Characters",
+     "Alphabets With Underscore Alone",
+     "Alphabets With Space And Dot",
+     "First Letter Only Uppercase others Lowercase"
+    ],
+    "value": "",
+    "enabled": true
+   },
+   {
+    "name": "RangeValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": true,
+    "rangeValidationProp": [
+     {
+      "name": "minValue",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "maxValue",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   },
+   {
+    "name": "LengthValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": "true",
+    "lengthValidationProps": [
+     {
+      "name": "minLength",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "maxLength",
+      "_type": "text",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   },
+   {
+    "name": "CustomValidation",
+    "_type": "boolean",
+    "value": false,
+    "enabled": "true",
+    "customValidationProps": [
+     {
+      "name": "regex",
+      "_label": "Regular Expression",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     },
+     {
+      "name": "errorMessage",
+      "_label": "Error Message",
+      "_type": "string",
+      "selectionList": [],
+      "value": "",
+      "enabled": true
+     }
+    ]
+   }
+  ]
+ },
+ "timeline": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [],
+    "riseListen": [
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showComponentAsPopup",
+      "label": "showComponentAsPopup",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "timepicker": {
+  "events": []
+ },
+ "treeviewer": {
+  "events": [
+   {
+    "name": "onClick",
+    "rise": [
+     {
+      "key": "refreshScreen",
+      "label": "refreshScreen",
+      "listenerType": "type1"
+     },
+     {
+      "key": "setValueToMemory",
+      "label": "setValueToMemory",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type1"
+     },
+     {
+      "key": "confirmMsg",
+      "label": "confirmMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "infoMsg",
+      "label": "infoMsg",
+      "listenerType": "type1"
+     },
+     {
+      "key": "getValueFromMemory",
+      "label": "getValueFromMemory",
+      "listenerType": "type1"
+     }
+    ],
+    "riseListen": [
+     {
+      "key": "triggerButtonClick",
+      "label": "triggerButtonClick",
+      "listenerType": "type1"
+     },
+     {
+      "key": "selectFirstRecord",
+      "label": "selectFirstRecord",
+      "listenerType": "type1"
+     },
+     {
+      "key": "copyFormData",
+      "label": "copyFormData",
+      "listenerType": "type2"
+     },
+     {
+      "key": "resetSelection",
+      "label": "resetSelection",
+      "listenerType": "type1"
+     },
+     {
+      "key": "hideElement",
+      "label": "hideElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showElement",
+      "label": "showElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "refreshElement",
+      "label": "refreshElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "disableElement",
+      "label": "disableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "enableElement",
+      "label": "enableElement",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifact",
+      "label": "showArtifact",
+      "listenerType": "type2"
+     },
+     {
+      "key": "clearHandler",
+      "label": "clearHandler",
+      "listenerType": "type2"
+     },
+     {
+      "key": "showArtifactAsModal",
+      "label": "showArtifactAsModal",
+      "listenerType": "type2"
+     }
+    ],
+    "self": [],
+    "enabled": true
+   }
+  ]
+ },
+ "xmlviewer": {
+  "events": []
+ }
+}

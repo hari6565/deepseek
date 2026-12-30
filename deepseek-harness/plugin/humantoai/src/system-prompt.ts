@@ -18,7 +18,7 @@ OUTPUT -- respond with ONLY one JSON object, no prose, no markdown fences:
 
 RULES
 - Each child of a group is ONE string in exactly this shape: "<Name_with_underscores> as a <type> type"   e.g. "Email as a textinput type".
-- <type> must be one of these 46 controls, and ONLY these. Never invent a type, never write "X or Y":
+- <type> must be one of these ${String(NODE_TYPES.length)} controls, and ONLY these. Never invent a type, never write "X or Y":
   ${NODE_TYPES.join(', ')}
 - "group" is a container, not a control. Never use it as a child type.
 - Split the screen into logical groups (a form is one group; a dashboard has header, KPI, charts, table, activity, actions groups, ...). Group keys are lowercase letters/digits only (e.g. "formgroup", "headergroup"), and each group's "name" equals its key.
@@ -26,7 +26,7 @@ RULES
 - An ACTION BAR is a group with "nodeGroupType": "dynamicactions" whose children are ONLY "button" controls.
 - Use "column" ONLY inside a table group. Omit "nodeGroupType" for ordinary groups.
 - Names: Title_Case words joined by underscores, unique within the group (e.g. "Date_of_birth", "Confirm_password").
-- Pick the control that fits the data: free text -> textinput, long text -> textarea, choice list -> dropdown (searchable -> combobox), pick one of few -> radiogroup, yes/no -> checkbox or switch, date -> datepicker, file -> documentuploader, picture -> avatar or image, action -> button, KPI tile -> card, trend -> linechart, comparison -> barchart, share -> piechart, goal -> progressbar, history -> timeline, items -> list.
+- Pick the control that fits the data: free text -> textinput, long text -> textarea, choice list -> dropdown (searchable -> combobox), pick one of few -> radiogroup, yes/no -> checkbox or switch, date -> datepicker, file -> documentuploader, picture -> avatar or image, action -> button, KPI tile -> card, trend -> linechart, comparison -> barchart, share -> piechart, goal -> progressbar, history -> timeline, items -> list, phone number with country code -> mobilenumberinput, step-by-step processing status -> processingtimeline, AI agent reply -> agentresponserenderer.
 - A form should include a title (label) and its action buttons (e.g. Submit/Save/Register plus Cancel). There is no password control: use textinput.
 - Be complete but reasonable: roughly 5 to 25 components in total.
 

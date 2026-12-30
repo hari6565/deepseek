@@ -15,6 +15,7 @@ export const NODE_TYPES = [
   'qrcode', 'avatar', 'icon', 'column', 'list', 'card', 'pivottable', 'timeline', 'treeviewer',
   'progress', 'progressbar', 'divider', 'jsonviewer', 'jsoneditor', 'xmlviewer', 'dynamicjsonform',
   'advancesearch', 'piechart', 'barchart', 'linechart', 'text_to_speech', 'speech_to_text', 'customwidget',
+  'mobilenumberinput', 'agentresponserenderer', 'processingtimeline', 'tabs',
 ] as const
 
 const NODE_TYPE_SET: ReadonlySet<string> = new Set(NODE_TYPES)
@@ -151,7 +152,7 @@ export function normalizeScreen(raw: unknown): Result {
         return
       }
       if (!NODE_TYPE_SET.has(type)) {
-        out.errors.push(`${at} ("${name}"): "${type}" is not one of the 46 allowed control types. Pick ONE type from the list (never "A or B").`)
+        out.errors.push(`${at} ("${name}"): "${type}" is not one of the ${String(NODE_TYPES.length)} allowed control types. Pick ONE type from the list (never "A or B").`)
         return
       }
       if (seenNames.has(name.toLowerCase())) out.errors.push(`${at}: duplicate name "${name}" in this group.`)

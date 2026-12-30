@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, forwardRef, useImperativeHandle } f
 import SignatureCanvas from "react-signature-canvas";
 import { useGlobal } from "@/context/GlobalContext";
 import { useEventBus } from "@/context/EventBusContext";
+import { useInfoMsg } from "@/app/components/infoMsgHandler";
 import { Tooltip } from "./Tooltip";
 import { HeaderPosition, TooltipProps as TooltipPropsType, ComponentEvents } from "@/types/global";
 import { getBorderRadiusClass } from "@/app/utils/branding";
@@ -33,8 +34,12 @@ interface SignatureProps {
   clearButtonText?: string;
   onChange?: (signature: string) => void;
   onEnd?: () => void;
+  onClear?: () => void;
   events?: ComponentEvents[];
   className?: string;
+  // validation
+  validationState?: 'valid' | 'invalid';
+  errorMessage?: string;
 }
 
 export const Signature = forwardRef<SignatureRef, SignatureProps>(({
@@ -54,14 +59,27 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
   clearButtonText = "Clear",
   onChange,
   onEnd,
+  onClear,
   events,
   className = "",
+  validationState,
+  errorMessage,
 }, ref) => {
   const { theme, branding } = useGlobal();
   const eventBus = useEventBus();
+  const showToast = useInfoMsg();
+
+  // Show danger toast when validation fails — mirrors Checkbox's validationState useEffect
+  useEffect(() => {
+    if (validationState === 'invalid' && errorMessage) {
+      showToast(errorMessage, 'danger');
+    }
+  }, [validationState, errorMessage]);
   const sigCanvas = useRef<SignatureCanvas>(null);
   const [isDisabled, setIsDisabled] = useState(disabled);
   const [isVisible, setIsVisible] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   // Expose methods via ref
   useImperativeHandle(ref, () => ({
@@ -165,6 +183,8 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
     if (sigCanvas.current && !isDisabled && !readOnly) {
       sigCanvas.current.clear();
       onChange?.("");
+      // lets the caller drop the stored value and re-run its validation
+      onClear?.();
 
       // Emit rise events when cleared
       const onChangeEvent = events?.find(e => e.name === "onChange");
@@ -192,6 +212,18 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
   // Determine pen and background colors based on theme
   const defaultPenColor = penColor || (isDark ? "#fff" : "#000");
   const defaultBackgroundColor = backgroundColor || (isDark ? "#1F2937" : "#fff");
+  const isInvalid = validationState === "invalid";
+  // invalid always wins, so hover/focus can never paint the failure away
+  const restingBorderColor = isDark ? "#4B5563" : "#D1D5DB";
+  const currentBorderColor = isInvalid
+    ? "#EF4444"
+    : isDisabled || readOnly
+      ? restingBorderColor
+      : isFocused
+        ? branding.selectionColor
+        : isHovered
+          ? branding.hoverColor
+          : restingBorderColor;
 
   const signatureElement = (
     <div className={`w-full h-full flex flex-col overflow-hidden  ${className}`}>
@@ -203,6 +235,9 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
           style={{ fontFamily: "var(--font-body)" }}
         >
           {title}
+          {require && !headerText && (
+            <span className="ml-0.5 text-red-500">*</span>
+          )}
         </h3>
       )}
 
@@ -215,43 +250,43 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
               w-full
               border-2
               ${getBorderRadiusClass(branding.borderRadius)}
-              ${isDark ? "border-gray-600" : "border-gray-300"}
               ${isDisabled || readOnly ? "cursor-not-allowed opacity-50" : "cursor-crosshair"}
               transition-all duration-200
               focus:outline-none
             `,
+            // borderColor/boxShadow are driven from state, never written imperatively onto the
+            // element: an inline style React does not own would survive re-renders and keep the
+            // resting colour visible after the field turns invalid.
             style: {
               width: "100%",
               height: "100%",
               borderRadius: "var(--border-radius)",
               fontFamily: "var(--font-body)",
+              borderColor: currentBorderColor,
+              boxShadow: isFocused && !isDisabled && !readOnly
+                ? `0 0 0 3px ${hexToRgba(isInvalid ? "#EF4444" : branding.selectionColor, 0.2)}`
+                : "none",
             },
-            onMouseEnter: (e: React.MouseEvent<HTMLCanvasElement>) => {
+            onMouseEnter: () => {
               if (!isDisabled && !readOnly) {
-                e.currentTarget.style.borderColor = branding.hoverColor;
+                setIsHovered(true);
               }
             },
-            onMouseLeave: (e: React.MouseEvent<HTMLCanvasElement>) => {
-              if (!isDisabled && !readOnly && document.activeElement !== e.currentTarget) {
-                e.currentTarget.style.borderColor = isDark ? "#4B5563" : "#D1D5DB";
-              }
+            onMouseLeave: () => {
+              setIsHovered(false);
             },
             onClick: (e: React.MouseEvent<HTMLCanvasElement>) => {
               if (!isDisabled && !readOnly) {
                 e.currentTarget.focus();
               }
             },
-            onFocus: (e: React.FocusEvent<HTMLCanvasElement>) => {
+            onFocus: () => {
               if (!isDisabled && !readOnly) {
-                e.currentTarget.style.borderColor = branding.selectionColor;
-                e.currentTarget.style.boxShadow = `0 0 0 3px ${hexToRgba(branding.selectionColor, 0.2)}`;
+                setIsFocused(true);
               }
             },
-            onBlur: (e: React.FocusEvent<HTMLCanvasElement>) => {
-              if (!isDisabled && !readOnly) {
-                e.currentTarget.style.borderColor = isDark ? "#4B5563" : "#D1D5DB";
-                e.currentTarget.style.boxShadow = "none";
-              }
+            onBlur: () => {
+              setIsFocused(false);
             },
           }}
           penColor={defaultPenColor}
@@ -308,6 +343,15 @@ export const Signature = forwardRef<SignatureRef, SignatureProps>(({
           {clearButtonText}
         </button>
       )}
+
+      {isInvalid && errorMessage && (
+        <span
+          className="mt-1 text-xs text-red-500"
+          style={{ fontFamily: "var(--font-body)" }}
+        >
+          {errorMessage}
+        </span>
+      )}
     </div>
   );
   
@@ -326,6 +370,7 @@ return (
     headerPosition={headerPosition}
     className={className}
     fillContainer
+    required={require}
   >
     {signatureElement}
   </CommonHeaderAndTooltip>

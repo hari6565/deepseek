@@ -8,6 +8,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { Group, Item, ParsedScreen } from './input.ts'
+import { toVarName } from '../../uf_body_new/src/builders/var-name.ts'
 
 export interface GridPos { start: number | null, end: number | null }
 export interface Grid {
@@ -28,6 +29,8 @@ export interface SkeletonNode {
   /** Data-mapping and event slots, filled in later; passed through from the humantoai result. */
   mapper: unknown[]
   events: Record<string, unknown>
+  props?: Record<string, unknown>
+  commonprops?: Record<string, unknown>
   children?: SkeletonNode[]
 }
 
@@ -53,6 +56,7 @@ const LABELED = new Set([
 
 const HEIGHTS: Record<string, number> = {
   label: 8, text: 10, divider: 8,
+  mobilenumberinput: 18, agentresponserenderer: 60, processingtimeline: 70, tabs: 13,
   textinput: 13, dropdown: 13, combobox: 13, datepicker: 13, timepicker: 13, dateandtime: 13, switch: 13,
   checkbox: 13, radio: 13, radiobutton: 13, pininput: 13, slider: 13, documentuploader: 13,
   button: 14,
@@ -79,7 +83,8 @@ const freshId = (): string => randomUUID().replace(/-/g, '')
 function make(
   fields: {
     type: string, label: string, name: string, parent?: string, groupType: string, grid: Grid, id?: string,
-    mapper?: unknown[], events?: Record<string, unknown>
+    mapper?: unknown[], events?: Record<string, unknown>, props?: Record<string, unknown>, commonprops?: Record<string, unknown>,
+    classNames?: string
   },
   children?: SkeletonNode[],
 ): SkeletonNode {
@@ -87,13 +92,16 @@ function make(
     nodeId: fields.id ?? freshId(),
     nodeType: fields.type,
     nodeLabel: fields.label,
-    nodeName: fields.name,
+    nodeName: fields.type === 'Canvas' ? fields.name : toVarName(fields.name, fields.type),
     ...(fields.parent !== undefined ? { nodeParent: fields.parent } : {}),
     nodeGroupType: fields.groupType,
     grid: fields.grid,
     mapper: fields.mapper ?? [],
     events: fields.events ?? {},
   } as SkeletonNode
+  if (fields.classNames) node.grid = { ...node.grid, classNames: fields.classNames }
+  if (fields.props) node.props = fields.props
+  if (fields.commonprops) node.commonprops = fields.commonprops
   if (children) node.children = children
   return node
 }
@@ -149,7 +157,7 @@ const PACK_RULES: Record<PackClass, { max: number, fixed?: number }> = {
 
 const FIELD_TYPES = new Set([
   'textinput', 'dropdown', 'combobox', 'datepicker', 'timepicker', 'dateandtime', 'pininput', 'slider',
-  'radiogroup', 'qrcode',
+  'radiogroup', 'qrcode', 'mobilenumberinput',
 ])
 const TILE_TYPES = new Set(['card', 'customwidget', 'text_to_speech', 'speech_to_text'])
 const CHART_TYPES = new Set(['linechart', 'barchart', 'piechart'])
@@ -236,7 +244,7 @@ function emitRows(group: Group, parentId: string, rows: Rows): Built {
       const h = heightOf(type)
       children.push(make({
         type, label, name, parent: parentId, groupType: 'group', grid: leafGrid(y, y + h, colStart, colEnd),
-        id: own?.id, mapper: own?.mapper, events: own?.events,
+        id: own?.id, mapper: own?.mapper, events: own?.events, props: own?.props, commonprops: own?.commonprops, classNames: own?.classNames,
       }))
       y += h
     }
@@ -281,6 +289,9 @@ function buildActionBar(group: Group, parentId: string): Built {
       id: item.id,
       mapper: item.mapper,
       events: item.events,
+      props: item.props,
+      commonprops: item.commonprops,
+      classNames: item.classNames,
       label: item.label ?? toWords(item.name),
       name: item.nodeName ?? toKey(item.name),
       parent: parentId,
@@ -297,6 +308,9 @@ function buildTableColumns(group: Group, parentId: string): Built {
     id: item.id,
     mapper: item.mapper,
     events: item.events,
+    props: item.props,
+    commonprops: item.commonprops,
+    classNames: item.classNames,
     label: item.label ?? toWords(item.name),
     name: item.nodeName ?? toKey(item.name),
     parent: parentId,
@@ -325,6 +339,9 @@ export function buildNodeTree(screen: ParsedScreen, plan: LayoutPlan = {}): Node
       id,
       mapper: group.mapper,
       events: group.events,
+      classNames: group.classNames,
+      props: group.props,
+      commonprops: group.commonprops,
       type: 'group',
       label: group.name,
       name: group.name,
@@ -341,7 +358,7 @@ export function buildNodeTree(screen: ParsedScreen, plan: LayoutPlan = {}): Node
     label: '',
     name: '',
     groupType: 'group',
-    grid: { classNames: '', style: { ...CONTAINER_STYLE } },
+    grid: { classNames: screen.classNames ?? '', style: { ...CONTAINER_STYLE } },
   }, rootChildren)
   return { nodeTree: [root] }
 }

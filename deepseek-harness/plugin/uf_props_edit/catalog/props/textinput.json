@@ -9,7 +9,7 @@
   "sourceNodeId": "c476fca03f9b4c73a4f76dcca39b358b",
   "instanceCount": 3,
   "kind": "props",
-  "count": 11,
+  "count": 12,
   "props": [
     {
       "name": "disabled",
@@ -103,6 +103,14 @@
             "value": "top",
             "enabled": true,
             "_description": "Which side of the control the caption sits on: `left`, `top`, `right` or `bottom`."
+          },
+          "showIndexInHeaderText": {
+            "name": "showIndexInHeaderText",
+            "_label": "Show Group Index in Header",
+            "_type": "boolean",
+            "value": false,
+            "enabled": true,
+            "_description": "Inside a repeating group, adds the group number after the header text."
           }
         }
       },
@@ -137,6 +145,13 @@
       "value": false,
       "enabled": true,
       "_description": "Pre-fills the field from bound data when the screen loads rather than starting empty."
+    },
+    {
+      "name": "mask",
+      "_label": "Mask",
+      "_type": "boolean",
+      "value": false,
+      "enabled": true
     }
   ]
 }

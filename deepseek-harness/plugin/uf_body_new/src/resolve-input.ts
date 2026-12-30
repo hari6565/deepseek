@@ -91,7 +91,7 @@ export function runIdFromPath(source: string | undefined): string | undefined {
   return source ? RUN_ID_FILE.exec(basename(source))?.[1]?.toLowerCase() : undefined
 }
 
-/** For "<app>/skeleton_maker/<uuid>.json" returns "<app>": the application folder to save into. */
+/** For "<screen version folder>/skeleton_maker/<uuid>.json" returns "<screen version folder>": the folder to save into. */
 export function appDirFromSource(source: string | undefined, stage: string): string | undefined {
   if (!source) return undefined
   const stageDir = dirname(source)

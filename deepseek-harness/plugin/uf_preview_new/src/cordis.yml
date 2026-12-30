@@ -17,7 +17,7 @@
         width: '100%'
         height: '100%'
         timeoutMs: 120000
-        appCwd: 'D:/CREATEUF/hhh'
+        appCwd: 'D:/deepseekgitcode/uf_preview'
         appPort: 4005
         autoStart: true
         startTimeoutMs: 30000

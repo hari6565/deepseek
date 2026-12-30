@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { newestStageFile } from '../../shared/storage.ts'
+import { basename, dirname } from 'node:path'
 import { GROUP_KINDS } from './catalog.ts'
 import { appSlug } from './enrich.ts'
 import type { EnrichedChild, EnrichedGroup, EnrichedScreen } from './enrich.ts'
@@ -16,7 +17,7 @@ export interface Existing {
   screen: EnrichedScreen
   /** Path the screen was read from, when it came from a file. */
   source?: string
-  /** <tempDir>/<application> folder, when the file sits in <application>/humantoai/<uuid>.json. */
+  /** The screen's version folder, when the file sits in <screen version folder>/humantoai/<uuid>.json. */
   appDir?: string
 }
 
@@ -68,7 +69,7 @@ export function loadExisting(input: unknown): Existing {
     break
   }
   const screen = assertEnriched(value, source ?? 'the "filePath" value')
-  // <app>/humantoai/<uuid>.json -> <app>
+  // <screen version folder>/humantoai/<uuid>.json -> <screen version folder>
   const appDir = source && basename(dirname(source)).toLowerCase() === 'humantoai' ? dirname(dirname(source)) : undefined
   return { screen, source, appDir }
 }
@@ -77,35 +78,19 @@ const labelOf = (c: Json): string => (typeof c.nodeLabel === 'string' ? c.nodeLa
 const norm = (v: string): string => v.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /**
- * Which application is the user working on? With a name ("Real time gross settlement application"),
- * that application's folder; without one, the application whose humantoai file was written most
- * recently -- i.e. the one just generated or just extended. Returns the newest file's path.
+ * Which application (and screen) is the user working on? With a name, that one; without, the one whose humantoai file
+ * was written most recently -- i.e. the one just generated or extended. Returns the newest file's path.
  */
-export function findLatestHumantoaiFile(tempDir: string, application?: string): string {
+export function findLatestHumantoaiFile(tempDir: string, application?: string, screen?: string): string {
   if (!existsSync(tempDir)) throw new Error(`humantoai: nothing has been generated yet (no folder ${tempDir}). Run humantoai_generate first.`)
-  const want = application ? appSlug(application) : undefined
-  let best: { path: string, mtime: number } | undefined
-  const folders = readdirSync(tempDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.'))
-  // An exact folder name wins; otherwise fall back to loose matches ("student dashboard screen" -> student_dashboard).
-  const exact = want ? folders.filter(e => e.name === want) : []
-  for (const entry of exact.length ? exact : folders) {
-    if (want && !exact.length && !entry.name.includes(want) && !want.includes(entry.name)) continue
-    const dir = join(tempDir, entry.name, 'humantoai')
-    if (!existsSync(dir)) continue
-    for (const f of readdirSync(dir)) {
-      if (!f.toLowerCase().endsWith('.json')) continue
-      const path = join(dir, f)
-      const mtime = statSync(path).mtimeMs
-      if (!best || mtime > best.mtime) best = { path, mtime }
-    }
-  }
-  if (!best) {
-    throw new Error(want
-      ? `humantoai: no generated application matches "${application}" under ${tempDir}. Generate it first with humantoai_generate, or pass its humantoai file as "filePath".`
+  const found = newestStageFile(tempDir, 'humantoai', application, screen)
+  if (!found) {
+    const what = [application, screen].filter(Boolean).join(' / ')
+    throw new Error(what
+      ? `humantoai: no generated screen matches "${what}" under ${tempDir}. Generate it first with humantoai_generate, or pass its humantoai file as "filePath".`
       : `humantoai: no humantoai file found under ${tempDir}. Run humantoai_generate first.`)
   }
-  return best.path
+  return found
 }
 
 /** The user message for add mode: what already exists (so nothing is repeated) and what to add. */
