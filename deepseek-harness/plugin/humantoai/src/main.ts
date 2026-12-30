@@ -21,6 +21,8 @@ import type { Messages, Part, Styles } from './ai-style.ts'
 import { applicationDir, listScreens, placeOf, screenDir } from '../../shared/storage.ts'
 import { addAndEvent, applyEventChanges, eventsPrompt, hasComponent, screensAround, triggerScreen } from './events.ts'
 import { registerChangeRouting } from './route.ts'
+import { findNewScreen } from './new-screen.ts'
+import type { NewScreen } from './new-screen.ts'
 import { asksForApplication, followUser, modelAsked, screenCount } from './asked.ts'
 import { askChosenModel, followChosenModel, useFreeModal } from '../../shared/model.ts'
 
@@ -471,6 +473,8 @@ export function apply(ctx: Context, config: Config) {
       let args: GenerateArgs = { ...given, ...(given.model ? { model: modelAsked(given.model, userSaid(exec)) } : {}) }
       let note: string | undefined
       const sentence = userSaid(exec) // none when another tool calls this one
+      const fresh = sentence ? findNewScreen(config.tempDir, sentence, args) : undefined
+      if (fresh) return newScreen(fresh, args.model, exec)
       if (sentence && asksForApplication(sentence)) ({ args, note } = await planFirst(args, sentence, exec.signal))
       const noted = <T extends object>(result: T): T => (note ? { ...result, planNote: note } : result)
       // One set of files per application: if it was already built, work with that file instead of making another.
@@ -483,10 +487,21 @@ export function apply(ctx: Context, config: Config) {
     },
   }))
 
+  /** A screen of its own in an existing application: its own folder, never merged into another screen. */
+  async function newScreen(found: NewScreen, model: string | undefined, exec: ExecCtx) {
+    const args: GenerateArgs = { prompt: found.prompt, application: found.application, screen: found.screen, ...(model ? { model } : {}) }
+    const built = findScreenFile(found.application, found.screen)
+    const result = built
+      ? { ...loadExisting(built.file).screen, filePath: built.file, reused: true, application: built.folder }
+      : await generate(args, exec)
+    return { ...result, planNote: found.note }
+  }
+
   ctx.tools.register(defineTool({
     name: 'humantoai_add',
     description:
-      'ADD component(s) to the application the user is ALREADY working on (the one just generated), e.g. "add a back button near '
+      'NOT for a new screen ("i need a new screen ...", "add another screen"): use humantoai_generate with "application" and "screen" for that. '
+      + 'ADD component(s) to the application the user is ALREADY working on (the one just generated), e.g. "add a back button near '
       + 'the Cancel Settlement button" or "add a button and a textinput". Pass the user\'s request as-is in "prompt"; the tool finds '
       + 'the application itself (the most recently generated one, or the one named in "application"), asks for ONLY the components '
       + 'named, and puts them where the user said (next to the named component) or in a new group. Every existing group, component and '
@@ -517,7 +532,11 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     output: { schema: { type: 'json' }, render: renderResult },
-    execute: (args, exec) => generate(args, exec, loadExisting(targetFile(args))),
+    async execute(args, exec) {
+      const fresh = findNewScreen(config.tempDir, userSaid(exec) ?? args.prompt, args)
+      if (fresh) return newScreen(fresh, modelAsked(args.model, userSaid(exec)), exec)
+      return generate(args, exec, loadExisting(targetFile(args)))
+    },
   }))
   ctx.tools.register(defineTool({
     name: 'humantoai_beautify',
@@ -922,7 +941,9 @@ export function apply(ctx: Context, config: Config) {
       const app = (text: string): string => (requestedApp(text) ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
       const own = sentence && (!app(sentence) || app(sentence) === app(args.prompt)) ? sentence : undefined
       const request = own && namedScreens(own).length && !namedScreens(args.prompt).length ? own : args.prompt
-      const { plan, wanted } = await ensurePlan(request, args.replan, model, exec.signal, args.screens)
+      // "a new screen in this application" builds that one screen, not a new or a whole application
+      const fresh = sentence ? findNewScreen(config.tempDir, sentence) : undefined
+      const { plan, wanted } = fresh ? { plan: fresh.plan, wanted: [fresh.screen] } : await ensurePlan(request, args.replan, model, exec.signal, args.screens)
       const picked = wanted.length ? pickScreens(plan, wanted) : pickScreens(plan, args.screens, args.mvpOnly)
       const { unknown, builtIn } = picked
       // "with only one screen": the first of the plan's main screens. Screens the user named are not cut.

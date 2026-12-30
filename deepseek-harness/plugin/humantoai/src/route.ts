@@ -21,6 +21,8 @@ const SCREEN_TOOL = /^(humantoai|skeleton_maker|screenshot_to_ui|uf_)/
 const MAX_REFUSALS = 4
 
 const EVENT = /\b(when|on|after)\b[^.]*\b(click\w*|tap\w*|press\w*|select(s|ed|ing)?|chang(e|es|ed))\b|\b(click\w*|tap\w*|press\w*)\b[^.]*\b(open|show|go|navigate|route|redirect|toast|modal|disable|enable|hide|save|clear|close)\b/i
+/** Ways to describe an event without "when I click": a row, a picked option, a remembered value, a file. */
+const INDIRECT = /\b(when|after|once)\b[^.]*\b(picks?|chooses?|loads|saving|upload\w*)\b|\brow\b[^.]*\b(click\w*|select\w*)\b|\bclick\w*\b[^.]*\brow\b|\bremember\s+(the|this|that|my)\b|\bremembered\b|\bdepends?\s+on\b|\b(each|every|per)\s+(image|document)\b|\buploaded\s+file\s*names?\b|\bserver\s+(answer|response)\b|\bbefore\s+the\s+final\s+save\b|\bdata\b[^.]*\bfrom\b[^.]*\btable\b/i
 const CHANGE = /\b(open|implement|add|remove|delete|move|make|change|edit|set|show|hide|disable|enable|rename|need|want|have to|give|try|style|better|improve|align|increase|reduce|wider|smaller|bigger)\b/i
 const QUESTION = /^\s*(what|why|how|where|which|who|is|are|does|did|tell|list|explain)\b/i
 const NEW_WORK = /\b(build|generate)\b|\bcreate\b[^.]*\bapplication\b|\bnew\s+screen\b/i
@@ -49,9 +51,10 @@ export function findChange(tempDir: string, text: string): ChangeHit | undefined
   if (NEW_WORK.test(rest)) return undefined
   // "in Employee Dashboard ..." names the screen holding the component; "open X screen" names a target
   const here = screens.filter(s => namedScreen(text, s.screen))
-  if (EVENT.test(rest)) {
+  const indirect = INDIRECT.test(rest)
+  if (EVENT.test(rest) || indirect) {
     const at = pick(here, text)
-    return at || /\b(button|field|screen|dropdown|checkbox|modal|toast)\b/i.test(rest) ? { kind: 'event', ...(at ? { at } : {}) } : undefined
+    return at || indirect || /\b(button|field|screen|dropdown|checkbox|modal|toast|message|table|row)\b/i.test(rest) ? { kind: 'event', ...(at ? { at } : {}) } : undefined
   }
   const named = here.length ? here : screens.filter(s => new RegExp(`${words(s.screen)}["'”’]?\\s+screen\\b`, 'i').test(text))
   const at = pick(named, text)

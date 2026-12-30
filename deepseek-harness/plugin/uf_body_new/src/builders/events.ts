@@ -116,6 +116,9 @@ function hlrOf(action: Action, source: InputNode): Json | undefined {
   }
 }
 
+/** The event triggerElement fires on its target: the one that control's generated code listens for. */
+const FIRED: Record<string, string> = { button: 'onClick', dropdown: 'onClick', combobox: 'onChange', textinput: 'onChange' }
+
 /** The eventSummary of one node, or undefined when it has no usable handler. */
 export function eventSummary(node: InputNode, root: InputNode, screen: string, ufKey = ''): Json | undefined {
   const places = placesOf(root)
@@ -171,7 +174,11 @@ export function eventSummary(node: InputNode, root: InputNode, screen: string, u
         children.push(entry(at, { type: 'responseNode', name, label: name, children: handlers(action[field] ?? [], at, event) }))
       }
       const hlr = hlrOf(action, node)
+      const fired = action.handler === 'triggerElement' && action.target !== undefined
+        ? String(action.params?.targetEvent ?? FIRED[places.get(action.target)?.node.nodeType ?? ''] ?? 'onClick')
+        : undefined
       out.push(entry(sequence, {
+        ...(fired ? { targetEvent: fired } : {}),
         eventContext: listen ? 'riseListen' : 'rise', value: '', type: 'handlerNode', name: action.handler, label: action.handler,
         children, ...(hlr ? { hlr } : {}),
       }))

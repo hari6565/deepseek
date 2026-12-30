@@ -46,6 +46,8 @@ type DocumentUploadPanelProps = {
   validationState?: 'valid' | 'invalid'
   errorMessage?: string
   require?: boolean
+  /** Max allowed size per file, in MB (e.g. 2, 4, 6). Omit for no size limit. */
+  validFileSize?: number
 }
 
 // ── Icon resolver ─────────────────────────────────────────────────────────────
@@ -139,6 +141,15 @@ const isFileAccepted = (file: File, acceptTypes: string[]): boolean => {
   })
 }
 
+const MB_IN_BYTES = 1024 * 1024
+
+// A file is within the limit when no limit is configured, or when it is <= the
+// limit in MB. Guards against 0 / negative / NaN so a bad prop never rejects everything.
+const isFileSizeValid = (file: File, maxSizeMB?: number): boolean => {
+  if (typeof maxSizeMB !== 'number' || !Number.isFinite(maxSizeMB) || maxSizeMB <= 0) return true
+  return file.size <= maxSizeMB * MB_IN_BYTES
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const DocumentUploadPanel = ({
@@ -159,7 +170,8 @@ const DocumentUploadPanel = ({
   contentAlign = 'center',
   validationState,
   errorMessage,
-  require = false
+  require = false,
+  validFileSize
 }: DocumentUploadPanelProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFiles>([])
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
@@ -197,7 +209,7 @@ const handleFileChange = (
   e: React.ChangeEvent<HTMLInputElement>
 ) => {
   const all = Array.from(e.target.files || [])
-  const selected = all.filter(f => isFileAccepted(f, accept))
+  const typeValid = all.filter(f => isFileAccepted(f, accept))
   const rejected = all.filter(f => !isFileAccepted(f, accept))
 
   if (rejected.length > 0) {
@@ -205,7 +217,20 @@ const handleFileChange = (
     showToast(`Invalid file type. Accepted formats: ${acceptedLabel}`, 'danger')
   }
 
-  if (!selected.length) return
+  // Size is only checked on files that passed the type check, so a single bad
+  // file never raises two toasts for the same rejection.
+  const selected = typeValid.filter(f => isFileSizeValid(f, validFileSize))
+  const oversized = typeValid.filter(f => !isFileSizeValid(f, validFileSize))
+
+  if (oversized.length > 0) {
+    showToast(`File size must be less than or equal to ${validFileSize}MB`, 'danger')
+  }
+
+  if (!selected.length) {
+    // Reset so picking the same file again still fires onChange.
+    e.target.value = ''
+    return
+  }
 
   const makeEntries = (file: File): UploadedFileItem => {
     const ext = file.name.split('.').pop() || ''

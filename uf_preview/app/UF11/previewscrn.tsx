@@ -17,13 +17,10 @@ import clsx from 'clsx'
 import {
   Cell,
   Pie,
-  PieChart,
   Bar,
-  BarChart,
   CartesianGrid,
   Legend,
   Line,
-  LineChart,
   ResponsiveContainer,
   XAxis,
   YAxis
@@ -45,13 +42,11 @@ if(previewCode!="")
           React,
           Cell,
           Pie,
-          PieChart,
           Bar,
-          BarChart,
           CartesianGrid,
           Legend,
           Line,
-          LineChart,
+          // PieChart, BarChart and LineChart come from ...UI: the recharts ones would override them.
           QRCodeSVG,
           ResponsiveContainer,
           Tooltip,

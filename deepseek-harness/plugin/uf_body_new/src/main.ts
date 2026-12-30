@@ -8,6 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { appDirFromSource, resolveNodeTreeInput, runIdFromPath, sourcePathFromInput } from './resolve-input.ts'
 import { placeOf, serializedKey, versionDir } from '../../shared/storage.ts'
+import { logToolRuns } from '../../shared/tool-log.ts'
 import { walkTree } from './builders/walk-tree.ts'
 import { toVarName } from './builders/var-name.ts'
 import { fillStaticOptions } from './builders/static-options.ts'
@@ -97,14 +98,9 @@ function resolveArtifactName(root: InputNode, request: GenerateJsonRequest & { a
 }
 
 export function apply(ctx: Context, config: Config) {
-  ctx.effect(() => {
-    const timer = setInterval(() => {
-      console.log("[uf_body_new] heartbeat");
-    }, 10000);
+  // every tool run is framed in the terminal with "<tool name> starts" / "end"
+  logToolRuns(ctx)
 
-    // Runs automatically when the plugin unloads.
-    return () => clearInterval(timer);
-  });
   ctx.tools.register(defineTool({
     name: 'uf_body_new_generate',
     description:

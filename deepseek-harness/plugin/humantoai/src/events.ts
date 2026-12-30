@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { listScreens, placeOf } from '../../shared/storage.ts'
+import { eventGuide } from './event-docs.ts'
 import { BRANCHES, MAX_ACTIONS, SCREEN_HANDLERS, UNSUPPORTED, flowsOf, kindOf, offeredFor, paramsOf } from '../../uf_body_new/src/builders/events.ts'
 import type { Action, Flows } from '../../uf_body_new/src/builders/events.ts'
 
@@ -173,6 +174,8 @@ selectFirstRecord and resetSelection target a table; bindTran, exportData, goNex
 To open a screen when the request does not say how: adding or editing means showArtifactAsModal, a dashboard or list means showArtifact.
 Other screens of this application: ${screens.length ? screens.map(s => s.name).join(', ') : 'none'}.
 
+${eventGuide(request)}
+
 User request: ${request}
 
 Reply with JSON only, in this shape (replace every <...>):
@@ -207,7 +210,8 @@ const TARGETS: Record<string, [(t: Part) => boolean, string]> = {
   disableElement: [t => !(t.group && NOT_DISABLED.includes(t.type)), 'works on a field or a plain group, not a table or a row of buttons'],
   enableElement: [t => !(t.group && NOT_DISABLED.includes(t.type)), 'works on a field or a plain group, not a table or a row of buttons'],
   triggerButtonClick: [t => t.type === 'button', 'can only click a button'],
-  triggerElement: [t => t.type === 'button', 'can only click a button'],
+  // the controls whose generated code listens for it
+  triggerElement: [t => ['button', 'textinput', 'dropdown', 'combobox'].includes(t.type), 'works on a button, text input, dropdown or combobox'],
   showComponentAsPopup: [t => t.group && t.type === 'group', 'opens a whole plain group, not one control or a table'],
   selectFirstRecord: [isTable, 'needs a table'],
   resetSelection: [isTable, 'needs a table'],
@@ -241,7 +245,7 @@ const ASKED: Record<string, RegExp> = {
   infoMsg: /toast|message|msg|notif|alert|show|display|say|tell|pop ?up/i,
   confirmMsg: /confirm|ask|sure|prompt|verify/i,
   saveHandler: /\bsav(e|es|ed|ing)\b|\bstore\b/i,
-  eventEmitter: /submit|approv|reject|emit|forward|send/i,
+  eventEmitter: /submit|approv|reject|emit|forward|send|\bapi\b|process ?flow|workflow/i,
   hasDataHandler: /returns?\b|returned|response|otherwise|only (if|when)|fails?\b/i,
   pushToRedisHandler: /redis|draft|cache/i,
   clearHandler: /clear|empt|reset|wipe|erase/i,
@@ -329,6 +333,8 @@ function asked(request: string, handler: string, source: Part, target: Part | un
 /** The settings that come from the screen or the request itself, not from the model. */
 function fill(handler: string, params: Record<string, unknown>, request: string, parts: Part[]): Record<string, unknown> {
   if (/SessionData$/.test(handler)) params.availableGroups = parts.filter(p => p.group && fields(p) > 0).map(p => p.id)
+  // a text input listens for onChange and onBlur; the builder picks the event of the other controls
+  if (handler === 'triggerElement' && /\bblur|focus (is )?lost|leav(e|es|ing) the field/i.test(request)) params.targetEvent = 'onBlur'
   if (handler === 'exportData') {
     const formats = ([['PDF', /pdf/i], ['CSV', /csv/i], ['XLSX', /excel|xlsx/i]] as const).filter(([, said]) => said.test(request)).map(([name]) => name)
     if (formats.length) params.exportFormat = formats

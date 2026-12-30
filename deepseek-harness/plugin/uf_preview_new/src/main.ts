@@ -377,14 +377,6 @@ export function forPreview(nodedata: unknown): unknown {
 }
 
 export function apply(ctx: Context, config: Config) {
-  ctx.effect(() => {
-    const timer = setInterval(() => {
-      console.log("[uf_preview_new] heartbeat");
-    }, 10000);
-
-    // Runs automatically when the plugin unloads.
-    return () => clearInterval(timer);
-  });
   if (!config.authToken.trim()) {
     throw new Error(
       'uf_preview_new: "authToken" is not configured -- set it in this plugin\'s cordis.yml config.',
