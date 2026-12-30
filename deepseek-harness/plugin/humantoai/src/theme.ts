@@ -1,5 +1,6 @@
-// "give better UI": a ready-made Tailwind theme, applied to a built skeleton by component type and role.
-// No model call, so the result is the same every time. uf_body_new adds "!" to every class.
+// The look of a built skeleton. A ready-made Tailwind theme by component type and role, with the classes a model
+// chose for "give better UI" on top of it (saved on the screen, see ai-style.ts), and the user's own classes on top
+// of both. Applying it again is the same every time. uf_body_new adds "!" to every class.
 //
 // Where the generated components take a class (checked in the preview app): buttons, text inputs, text areas and
 // table headers get it on the element itself AND on its wrappers, so classes here only change colour, radius,
@@ -17,7 +18,12 @@ const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && 
 
 export const ACCENTS = ['indigo', 'blue', 'emerald', 'violet', 'rose', 'amber', 'teal', 'slate'] as const
 export type Accent = (typeof ACCENTS)[number]
-export interface Theme { accent: Accent, dark: boolean }
+export interface Theme {
+  accent: Accent
+  dark: boolean
+  /** What the model chose, by node id. A node without an entry has the ready-made theme. */
+  classes?: Record<string, string>
+}
 
 const COLOR_WORDS: Array<[RegExp, Accent]> = [
   [/\bindigo\b/i, 'indigo'], [/\bblue\b/i, 'blue'], [/\b(green|emerald)\b/i, 'emerald'], [/\b(purple|violet)\b/i, 'violet'],
@@ -86,10 +92,21 @@ function classesFor(node: Json, theme: Theme, heading: unknown): string {
   return ''
 }
 
-/** The style family of a utility, ignoring variants: "[&_input]:!bg-white" and "bg-red-400" are both "bg". */
+/** "bg", "shadow" ...; text colour, size and alignment are three different things. */
 const family = (token: string): string => {
+  if (/(^|:)!?text-(xs|sm|base|lg|\d?xl|\[(clamp|length|calc|\d|\.))/.test(token)) return 'text-size'
+  if (/(^|:)!?text-(left|center|right|justify|start|end)$/.test(token)) return 'text-align'
   const utility = token.replace(/\[[^\]]*\]/g, '[]').split(':').pop()!.replace(/^!?-?/, '')
   return utility.split('-')[0] ?? utility
+}
+const variants = (token: string): string => token.replace(/!/g, '').slice(0, token.replace(/!/g, '').replace(/\[[^\]]*\]/g, m => '_'.repeat(m.length)).lastIndexOf(':') + 1)
+
+/**
+ * The classes of `base` that `over` does not replace. "bg-red-400" replaces every background, hover and field ones
+ * too; "hover:bg-red-500" only the hover background.
+ */
+export function kept(base: string[], over: string[]): string[] {
+  return base.filter(b => !over.some(o => family(o) === family(b) && (!variants(o) || variants(o) === variants(b))))
 }
 
 /** The classes the user set by hand (humantoai_style), by node id. */
@@ -110,7 +127,10 @@ function userClasses(screen: unknown): Map<string, string> {
 export function themeOf(screen: unknown): Theme | null {
   const saved = isObj(screen) ? screen.uiTheme : undefined
   if (!isObj(saved)) return null
-  return { accent: ACCENTS.find(a => a === saved.accent) ?? 'indigo', dark: saved.dark === true }
+  const classes = isObj(saved.classes)
+    ? Object.fromEntries(Object.entries(saved.classes).filter((e): e is [string, string] => typeof e[1] === 'string'))
+    : undefined
+  return { accent: ACCENTS.find(a => a === saved.accent) ?? 'indigo', dark: saved.dark === true, ...(classes ? { classes } : {}) }
 }
 
 const isText = (n: Json): boolean => n.nodeType === 'label' || n.nodeType === 'text'
@@ -139,9 +159,15 @@ export function applyTheme(skeleton: unknown, screen: unknown, theme: Theme | nu
   let styled = 0
   const visit = (n: unknown): void => {
     if (!isObj(n) || !isObj(n.grid)) return
+    const container = n.nodeType === 'Canvas' || n.nodeType === 'group'
     const own = importantClasses(manual.get(String(n.nodeId))).split(' ').filter(Boolean)
-    const taken = new Set(own.map(family))
-    const base = theme ? importantClasses(classesFor(n, theme, heading)).split(' ').filter(c => c && !taken.has(family(c))) : []
+    let look: string[] = []
+    if (theme) {
+      const ready = importantClasses(classesFor(n, theme, heading)).split(' ').filter(Boolean)
+      const designed = importantClasses(theme.classes?.[String(n.nodeId)], container).split(' ').filter(Boolean)
+      look = [...kept(ready, designed), ...designed]
+    }
+    const base = kept(look, own)
     n.grid.classNames = [...base, ...own].join(' ')
     if (base.length) styled++
     if (Array.isArray(n.children)) n.children.forEach(visit)

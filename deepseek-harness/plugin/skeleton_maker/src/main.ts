@@ -17,6 +17,7 @@ import { applyTheme, themeOf } from '../../humantoai/src/theme.ts'
 import { versionDir } from '../../shared/storage.ts'
 import { appDirFromSource, loadScreen } from './resolve-input.ts'
 import { registerAlignRouting } from './route.ts'
+import { chosenModelName, followChosenModel, useFreeModal } from '../../shared/model.ts'
 
 export const name = 'skeleton_maker'
 export const inject = ['tools']
@@ -71,6 +72,12 @@ export function runIdFromNodeIds(ids: string[]): string {
 }
 
 export function apply(ctx: Context, config: Config) {
+  followChosenModel(ctx)
+  /** The model the layout is asked of, for the report. */
+  const layoutModel = (): string => {
+    if (useFreeModal()) return config.model
+    try { return chosenModelName('skeleton_maker') } catch { return 'no model chosen' }
+  }
   // "Add User, Edit User and Refresh button in same line" reaches skeleton_maker_edit without the user naming it
   registerAlignRouting(ctx, config.tempDir)
 
@@ -78,7 +85,7 @@ export function apply(ctx: Context, config: Config) {
     name: 'skeleton_maker_generate',
     description:
       'Read the file humantoai_generate saved (pass its "filePath") and convert it into a '
-      + 'full UI node tree { nodeTree: [ <Canvas root> ] } in the same format uf_skeleton_new_generate returns: '
+      + 'full UI node tree { nodeTree: [ <Canvas root> ] }: '
       + 'real nodeIds/nodeParents, labels, nesting and grid placement. A layout model arranges the controls on the grid '
       + '(that is all it does; ids, names and types come straight from the humantoai file). '
       + 'The tree is written to a file and its "filePath" is returned: pass THAT PATH as "filePath" to '
@@ -145,8 +152,9 @@ export function apply(ctx: Context, config: Config) {
       // Arrangement: the layout model when configured; otherwise (or for any group it gets wrong) the rule layout.
       let plan: LayoutPlan = {}
       let layout: { source: 'ai' | 'ai+rules' | 'rules', model?: string, note?: string }
-      const aiReady = config.useAi && config.apiUrl.trim() !== '' && config.model.trim() !== ''
-        && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')
+      // the chat's model needs none of this tool's settings
+      const aiReady = config.useAi && (!useFreeModal() || (config.apiUrl.trim() !== '' && config.model.trim() !== ''
+        && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')))
       if (!aiReady) {
         layout = { source: 'rules', note: config.useAi ? 'no layout model configured: set apiUrl, apiKey and model in skeleton_maker/src/cordis.yml' : 'useAi is off' }
       } else {
@@ -154,15 +162,15 @@ export function apply(ctx: Context, config: Config) {
           const outcome = await requestLayout(config, screen, exec.signal)
           plan = outcome.plan
           layout = outcome.ruleGroups.length === 0
-            ? { source: 'ai', model: config.model }
+            ? { source: 'ai', model: layoutModel() }
             : {
                 source: outcome.aiGroups.length ? 'ai+rules' : 'rules',
-                model: config.model,
+                model: layoutModel(),
                 note: `rule layout used for: ${outcome.ruleGroups.map(r => `${r.group} (${r.reason})`).join('; ')}`,
               }
         } catch (cause) {
           if (exec.signal.aborted) throw cause
-          layout = { source: 'rules', model: config.model, note: `layout model failed: ${cause instanceof Error ? cause.message : String(cause)}` }
+          layout = { source: 'rules', model: layoutModel(), note: `layout model failed: ${cause instanceof Error ? cause.message : String(cause)}` }
         }
       }
       let result = buildNodeTree(screen, plan)
@@ -245,7 +253,7 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     async execute(args, exec) {
-      const ready = config.apiUrl.trim() !== '' && config.model.trim() !== '' && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<')
+      const ready = !useFreeModal() || (config.apiUrl.trim() !== '' && config.model.trim() !== '' && config.apiKey.trim() !== '' && !config.apiKey.trim().startsWith('<'))
       const source = args.filePath ?? findLatestSkeletonFile(config.tempDir, args.application, args.screen)
       const loaded = loadSkeleton(source)
       // "same row / same column" needs no model; every other change does

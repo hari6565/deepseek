@@ -284,6 +284,8 @@ export interface Config {
   appCwd: string;
   /** Port the preview app listens on (must match its own package.json dev script). */
   appPort: number;
+  /** IP or name this computer is reached by, used in preview links. Empty = localhost. */
+  publicHost: string;
   /** Spawn and manage the preview app's dev server ourselves. Set false if you run it yourself. */
   autoStart: boolean;
   /** How long to wait for the preview app to come up before giving up. */
@@ -314,6 +316,7 @@ export const Config: Schema<Config> = Schema.object({
   timeoutMs: Schema.number().default(120_000),
   appCwd: Schema.string().default("D:/CREATEUF/hhh"),
   appPort: Schema.number().default(4000),
+  publicHost: Schema.string().default(""),
   autoStart: Schema.boolean().default(true),
   startTimeoutMs: Schema.number().default(30_000),
   restoreIntervalMs: Schema.number().default(5000),
@@ -388,7 +391,9 @@ export function apply(ctx: Context, config: Config) {
     );
   }
 
+  // The tool itself talks to the app on this computer; the links are for whoever opens them.
   const previewAppUrl = `http://localhost:${String(config.appPort)}`;
+  const previewLinkUrl = `http://${config.publicHost.trim() || "localhost"}:${String(config.appPort)}`;
 
   /** Push every saved preview back into the preview app. Returns how many it accepted. */
   async function restoreAll(signal?: AbortSignal): Promise<{ restored: number; failed: number; ids: string[] }> {
@@ -461,7 +466,7 @@ export function apply(ctx: Context, config: Config) {
       },
       async execute(_args, exec) {
         const out = await restoreAll(exec.signal);
-        return { ...out, previewApp: previewAppUrl };
+        return { ...out, previewApp: previewLinkUrl };
       },
     }),
   );
@@ -548,7 +553,7 @@ export function apply(ctx: Context, config: Config) {
         "Generate a live-preview React/JSX code string for a UI screen, via the tgw-codeGeneration " +
         "service, from the uf_body_new file (pass uf_body_new_generate's \"filePath\" as \"nodedata\"; a skeleton_maker path also works, the body bundle is then derived here), and push it into the running preview app. " +
         "Its single file per screen (<screen version folder>/uf_preview_new/<uuid>.json) is an array with one { prompt, code, uf_body_response, previewUrl } entry per run (pass the user's request as \"prompt\"; code and uf_body_response are the paths of files in uf_preview_new/code and uf_preview_new/uf_body_response); every run gets its own previewUrl, " +
-        `so it renders live${config.autoStart ? ` at ${previewAppUrl}/UF` : ""}.`,
+        `so it renders live${config.autoStart ? ` at ${previewLinkUrl}/UF` : ""}.`,
       parameters: {
         nodedata: {
           type: "json",
@@ -716,7 +721,7 @@ export function apply(ctx: Context, config: Config) {
           );
         }
 
-        const previewUrl = `${previewAppUrl}/UF/${tempuuid}`;
+        const previewUrl = `${previewLinkUrl}/UF/${tempuuid}`;
         const filePath = save(previewUrl);
         return { code, previewUrl, ...(filePath ? { filePath } : {}) };
       },

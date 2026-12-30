@@ -1,7 +1,7 @@
 /**
  * Shapes matching the expanded ui-skeleton-spec.md node model (see
  * D:\jsonpreparation\plugin_requirement\ui-skeleton-spec.md), the source
- * uf_skeleton_new_generate follows. Unlike uf_body/uf_skeleton's original
+ * skeleton_maker_generate follows. Unlike uf_body/uf_skeleton's original
  * 8-type catalog and fixed 3-level tree, this model:
  *  - carries `grid` on every input node already (row/column/style) --
  *    there is no auto-layout step here, the input's own grid is used as-is.

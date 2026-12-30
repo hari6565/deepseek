@@ -10,6 +10,7 @@ import { checkTree } from '../../skeleton_maker/src/build.ts'
 import { loadScreenshot } from './image.ts'
 import { placeFromImage, readGroups, toScreen } from './layout.ts'
 import { readScreenshot } from './vision.ts'
+import { followChosenModel, useFreeModal } from '../../shared/model.ts'
 
 export const name = 'screenshot_to_ui'
 export const inject = ['tools']
@@ -60,6 +61,7 @@ function newest(dir: string): string | undefined {
 }
 
 export function apply(ctx: Context, config: Config) {
+  followChosenModel(ctx)
   const toolsApi = (ctx as unknown as { tools: { execute: ToolRunner } }).tools
   async function step(tool: string, args: Record<string, unknown>, signal: AbortSignal): Promise<Record<string, unknown>> {
     const r = await toolsApi.execute.call(toolsApi, { callId: `screenshot_to_ui-${randomUUID()}`, name: tool, arguments: args, signal })
@@ -120,7 +122,7 @@ export function apply(ctx: Context, config: Config) {
         skeletonFile = existingSkeleton
         result = { reused: true }
       } else {
-        if (!config.apiKey.trim() || config.apiKey.trim().startsWith('<')) {
+        if (useFreeModal() && (!config.apiKey.trim() || config.apiKey.trim().startsWith('<'))) {
           throw new Error('screenshot_to_ui: no API key. Set apiKey in plugin/screenshot_to_ui/src/cordis.yml.')
         }
         const image = loadScreenshot(imagePath)

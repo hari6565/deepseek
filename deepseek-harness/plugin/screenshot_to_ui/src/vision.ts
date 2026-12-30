@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { NODE_TYPES } from '../../humantoai/src/catalog.ts'
+import { askChosenModel, chosenModelName, useFreeModal } from '../../shared/model.ts'
 
 // The one model call: screenshot in, list of groups/components with their boxes out.
 // Instructions travel in the user message (not a system message): some vision models reject a system role.
@@ -59,6 +60,15 @@ export async function readScreenshot(
   extra: string,
   signal: AbortSignal,
 ): Promise<{ parsed: unknown, model: string }> {
+  if (!useFreeModal()) {
+    const [, mediaType, base64] = /^data:([^;]+);base64,(.+)$/s.exec(dataUrl) ?? []
+    if (!mediaType || !base64) throw new Error('screenshot_to_ui: the screenshot could not be read')
+    const prompt = extra ? `${VISION_PROMPT}\n\nExtra instructions from the user: ${extra}` : VISION_PROMPT
+    const answer = await askChosenModel([{ role: 'user', content: prompt }], {
+      tool: 'screenshot_to_ui', signal, timeoutMs: cfg.timeoutMs, attempts: cfg.maxAttempts, image: { data: Buffer.from(base64, 'base64'), mediaType },
+    })
+    return { parsed: parseJsonReply(answer), model: chosenModelName('screenshot_to_ui') }
+  }
   const model = cfg.model.trim()
   const attempts = Math.max(1, cfg.maxAttempts)
   const text = extra ? `${VISION_PROMPT}\n\nExtra instructions from the user: ${extra}` : VISION_PROMPT

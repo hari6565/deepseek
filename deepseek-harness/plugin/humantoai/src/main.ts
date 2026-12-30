@@ -14,10 +14,15 @@ import { PLAN_SYSTEM_PROMPT, findPlan, namedScreens, parsePlan, pickScreens, pla
 import type { AppPlan } from './plan.ts'
 import { applyValues, componentsOf, copyToSkeleton, describeChanges, fillPrompt, setClassNames, worthFilling } from './props.ts'
 import type { Change } from './props.ts'
-import { ACCENTS, applyTheme, themeFrom, themeOf } from './theme.ts'
+import { ACCENTS, applyTheme, kept, themeFrom, themeOf } from './theme.ts'
+import type { Theme } from './theme.ts'
+import { addStyles, changeMessages, designMessages, parseStyles, styleParts } from './ai-style.ts'
+import type { Messages, Part, Styles } from './ai-style.ts'
 import { applicationDir, listScreens, placeOf, screenDir } from '../../shared/storage.ts'
 import { addAndEvent, applyEventChanges, eventsPrompt, hasComponent, screensAround, triggerScreen } from './events.ts'
 import { registerChangeRouting } from './route.ts'
+import { asksForApplication, followUser, modelAsked, screenCount } from './asked.ts'
+import { askChosenModel, followChosenModel, useFreeModal } from '../../shared/model.ts'
 
 export const name = 'humantoai'
 export const inject = ['tools']
@@ -102,6 +107,7 @@ function chatCompletionsUrl(base: string): string {
  * free model cannot use up the time the retries need.
  */
 async function complete(config: Config, model: string, messages: ChatMessage[], signal: AbortSignal): Promise<string> {
+  if (!useFreeModal()) return askChosenModel(messages, { tool: 'humantoai', signal, timeoutMs: config.timeoutMs, attempts: config.maxAttempts })
   const endpoint = chatCompletionsUrl(config.apiUrl)
   const maxAttempts = Math.max(1, Math.floor(config.maxAttempts))
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -178,7 +184,7 @@ async function complete(config: Config, model: string, messages: ChatMessage[], 
 // --- plugin -----------------------------------------------------------------
 
 interface GenerateArgs { prompt: string, model?: string, filePath?: string, application?: string, screen?: string, regenerate?: boolean }
-interface ExecCtx { signal: AbortSignal }
+interface ExecCtx { signal: AbortSignal, agent?: unknown }
 
 /** Render shared by both tools: show the path and a summary, never the JSON (the next tool reads the file). */
 function renderResult(_args: unknown, value: unknown) {
@@ -195,6 +201,8 @@ function renderResult(_args: unknown, value: unknown) {
   const controls = groups.reduce((n, [, g]) => n + (g.children?.length ?? 0), 0)
   const notes: string[] = []
   const filled = value as { values?: Change[], valuesNote?: string }
+  const { planNote } = value as { planNote?: string }
+  if (planNote) notes.push(planNote)
   if (filled.values?.length) notes.push(`Property values set:\n${describeChanges(filled.values)}\n`)
   if (filled.valuesNote) notes.push(`Property values were left at their defaults (${filled.valuesNote}); humantoai_props can set them later.`)
   if (v.reused) notes.push(`This application already exists (folder "${String(v.application)}"), so its saved file is reused: no model call and no new file. To rebuild it from scratch, call again with regenerate=true.`)
@@ -211,7 +219,9 @@ function renderResult(_args: unknown, value: unknown) {
 }
 
 export function apply(ctx: Context, config: Config) {
+  followChosenModel(ctx)
   registerChangeRouting(ctx, config.tempDir)
+  const userSaid = followUser(ctx)
 
   /**
    * The humantoai file a change goes to. A small model sometimes makes up a "filePath" (the right folder, a wrong file
@@ -244,6 +254,25 @@ export function apply(ctx: Context, config: Config) {
     return { source, screen, save, skeletonPath: current ? skeleton : undefined }
   }
 
+  /** The model's classes for a screen; a reply that is not usable is asked for once more. */
+  async function chooseClasses(messages: Messages, parts: Part[], mayClear: boolean, model: string | undefined, signal: AbortSignal): Promise<Styles> {
+    let problem = ''
+    for (let round = 1; round <= 2; round++) {
+      const raw = await complete(config, model ?? config.model, messages, signal)
+      try {
+        const styles = parseStyles(JSON.parse(extractJsonObject(raw)), parts, mayClear)
+        if (Object.keys(styles.classes).length) return styles
+        problem = 'named none of the ids with a usable class'
+      } catch { problem = 'was not valid JSON' }
+      messages = [...messages, { role: 'assistant', content: raw }, { role: 'user', content: `That reply ${problem}. Reply with only the JSON object.` }]
+    }
+    throw new Error(`the model's reply ${problem}`)
+  }
+
+  /** The skeleton a screen was built into, when there is one: what its parts look like now. */
+  const builtTree = (skeletonPath: string | undefined): unknown =>
+    (skeletonPath ? JSON.parse(readFileSync(skeletonPath, 'utf8')) as unknown : undefined)
+
   /** One model call for prop values; a reply that is not JSON is asked for once more. Writes them onto `screen`. */
   async function setValues(screen: unknown, request: string, onlyIds: Set<string> | undefined, model: string | undefined, signal: AbortSignal) {
     // Without onlyIds this is the user's own change request: offer every prop of every component and group.
@@ -264,7 +293,7 @@ export function apply(ctx: Context, config: Config) {
 
   /** One model round-trip loop. `existing` set = ADD MODE (merge into that application), else a brand-new screen. */
   async function generate(args: GenerateArgs, exec: ExecCtx, existing?: Existing, replaceFile?: { file: string, folder: string }) {
-    const targetModel = args.model ?? config.model
+    const targetModel = modelAsked(args.model, userSaid(exec)) ?? config.model
 
     const conversation: ChatMessage[] = [
       { role: 'system', content: config.systemPrompt },
@@ -320,7 +349,7 @@ export function apply(ctx: Context, config: Config) {
           const fresh = componentsOf(screen).filter(c => !known.has(c.nodeId))
           if (worthFilling(fresh, args.prompt)) {
             try {
-              const filled = await setValues(screen, args.prompt, new Set(fresh.map(c => c.nodeId)), args.model, exec.signal)
+              const filled = await setValues(screen, args.prompt, new Set(fresh.map(c => c.nodeId)), modelAsked(args.model, userSaid(exec)), exec.signal)
               if (filled.changes.length) {
                 writeFileSync(filePath, JSON.stringify(screen, null, 2))
                 values = { values: filled.changes }
@@ -367,6 +396,39 @@ export function apply(ctx: Context, config: Config) {
     return best ? { folder: `${appSlug(application)}/${appSlug(screen)}`, file: best.file } : undefined
   }
 
+  /**
+   * The chat model sometimes answers "build X application" with humantoai_generate instead of humantoai_build_app.
+   * The application still gets its plan.json, and the screen goes into that application's folder.
+   */
+  async function planFirst(args: GenerateArgs, sentence: string, signal: AbortSignal): Promise<{ args: GenerateArgs, note: string }> {
+    const named = requestedApp(sentence)
+    try {
+      const { plan, wanted } = await ensurePlan(sentence, false, args.model, signal)
+      // "Voter ID Dashboard" is the plan's "Voter Dashboard": compare without the application's own words
+      const own = new Set(appSlug(plan.application).split('_'))
+      const short = (name: string): string => appSlug(name).split('_').filter(w => !own.has(w)).join('_')
+      const all = wanted.length ? pickScreens(plan, wanted).screens : plan.screens
+      const hit = args.screen
+        ? plan.screens.find(s => s.slug === appSlug(args.screen!)) ?? plan.screens.find(s => short(s.name) !== '' && short(s.name) === short(args.screen!))
+        : undefined
+      const screen = hit ?? (args.screen ? undefined : all.find(s => s.mvp) ?? all[0])
+      let name = screen?.name ?? args.screen
+      if (!screen && args.screen) savePlan(config.tempDir, withScreens(plan, [args.screen]))
+      name ??= `${plan.application} Dashboard`
+      return {
+        args: { ...args, application: plan.application, screen: name, prompt: `${name} screen of the ${plan.application}${screen?.purpose ? `: ${screen.purpose}` : ''}` },
+        note: `The application's screen list is saved to ${planFile(config.tempDir, plan.slug)}. Only the screen "${name}" is built by this call.`,
+      }
+    } catch (cause) {
+      if (signal.aborted) throw cause
+      // The screen is still wanted: build it, in the application's folder, and say the list is missing.
+      return {
+        args: { ...args, ...(named ? { application: named, screen: args.screen ?? `${named} Dashboard` } : {}) },
+        note: `plan.json could not be made: ${(cause instanceof Error ? cause.message : String(cause)).slice(0, 200)}`,
+      }
+    }
+  }
+
   ctx.tools.register(defineTool({
     name: 'humantoai_generate',
     description:
@@ -405,14 +467,19 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     output: { schema: { type: 'json' }, render: renderResult },
-    async execute(args, exec) {
+    async execute(given, exec) {
+      let args: GenerateArgs = { ...given, ...(given.model ? { model: modelAsked(given.model, userSaid(exec)) } : {}) }
+      let note: string | undefined
+      const sentence = userSaid(exec) // none when another tool calls this one
+      if (sentence && asksForApplication(sentence)) ({ args, note } = await planFirst(args, sentence, exec.signal))
+      const noted = <T extends object>(result: T): T => (note ? { ...result, planNote: note } : result)
       // One set of files per application: if it was already built, work with that file instead of making another.
       if (args.screen && !args.application) throw new Error('humantoai_generate: "screen" needs "application" (the application the screen belongs to).')
       const found = args.screen ? findScreenFile(args.application!, args.screen) : findExistingApp(config.tempDir, args.prompt)
       if (found && !args.regenerate) {
-        return { ...loadExisting(found.file).screen, filePath: found.file, reused: true, application: found.folder }
+        return noted({ ...loadExisting(found.file).screen, filePath: found.file, reused: true, application: found.folder })
       }
-      return generate(args, exec, undefined, found ? { file: found.file, folder: found.folder } : undefined)
+      return noted(await generate(args, exec, undefined, found ? { file: found.file, folder: found.folder } : undefined))
     },
   }))
 
@@ -456,9 +523,9 @@ export function apply(ctx: Context, config: Config) {
     name: 'humantoai_beautify',
     description:
       'IMPROVE THE LOOK of a screen that is already built. Use it for "give better UI", "make it look good", "improve the design", '
-      + '"style this screen", "make it dark / green". Applies a ready-made Tailwind theme (cards, spacing colours, headings, inputs, '
-      + 'buttons) and creates the new preview itself: no further tool calls are needed. Components, sizes and positions do not change. '
-      + 'For exact classes on one component use humantoai_style.',
+      + '"style this screen", "make it dark / green". An AI model designs the screen (cards, colours, headings, inputs, buttons) and the '
+      + 'new preview is created: no further tool calls are needed. Components, sizes and positions do not change. '
+      + 'For the look of particular components use humantoai_style.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'What the user said, e.g. "give better UI" or "better UI in green, dark".' },
       application: { type: 'string', description: 'Optional application name. Omit to use the screen built most recently.' },
@@ -467,14 +534,15 @@ export function apply(ctx: Context, config: Config) {
       accent: { type: 'string', description: `Optional main colour: ${ACCENTS.join(', ')}. Default: taken from the prompt, else indigo.` },
       remove: { type: 'boolean', description: 'true = take the theme off again (classes set by hand stay).' },
       filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
+      model: { type: 'string', description: 'Optional model name override.' },
     },
     output: {
       schema: { type: 'json' },
       render: (_args, value) => {
-        const v = value as { theme?: string, screens?: Array<{ screen: string, styled?: number, previewUrl?: string, error?: string }>, untouched?: string[] }
+        const v = value as { theme?: string, screens?: Array<{ screen: string, styled?: number, previewUrl?: string, error?: string, note?: string }>, untouched?: string[] }
         const lines = (v.screens ?? []).map(r => (r.error
           ? `- ${r.screen}: failed (${r.error.slice(0, 200)})`
-          : `- ${r.screen}: ${String(r.styled)} elements styled${r.previewUrl ? ` -> ${r.previewUrl}` : ''}`))
+          : `- ${r.screen}: ${String(r.styled)} elements styled${r.previewUrl ? ` -> ${r.previewUrl}` : ''}${r.note ? ` (${r.note})` : ''}`))
         const rest = v.untouched?.length
           ? `\nNOT changed (say so; call again with allScreens=true to style them too): ${v.untouched.join(', ')}`
           : ''
@@ -499,18 +567,31 @@ export function apply(ctx: Context, config: Config) {
         try {
           // Remember the choice on the screen itself: skeleton_maker re-applies it after later changes.
           const saved = opened.screen as Record<string, unknown>
-          if (theme) saved.uiTheme = theme
+          let look: Theme | null = theme
+          let note: string | undefined
+          if (theme) {
+            const parts = styleParts(opened.screen, builtTree(opened.skeletonPath))
+            try {
+              const styles = await chooseClasses(designMessages(parts, args.prompt, theme), parts, false, modelAsked(args.model, userSaid(exec)), exec.signal)
+              look = { ...theme, classes: styles.classes }
+              note = `designed by the AI model${styles.left.length ? `; left out as they change size or position: ${styles.left.slice(0, 12).join(' ')}` : ''}`
+            } catch (cause) {
+              if (exec.signal.aborted) throw cause
+              note = `the AI design failed, so the ready-made theme was used: ${(cause instanceof Error ? cause.message : String(cause)).slice(0, 300)}`
+            }
+          }
+          if (look) saved.uiTheme = look
           else delete saved.uiTheme
           writeFileSync(opened.source, JSON.stringify(saved, null, 2))
           // Out of date or never built: build the skeleton first, then style it.
           const skeleton = opened.skeletonPath
             ?? String((await step('skeleton_maker_generate', { filePath: opened.source }, exec.signal)).filePath)
           const tree = JSON.parse(readFileSync(skeleton, 'utf8')) as unknown
-          const styled = applyTheme(tree, opened.screen, theme)
+          const styled = applyTheme(tree, opened.screen, look)
           writeFileSync(skeleton, JSON.stringify(tree, null, 2))
           const body = await step('uf_body_new_generate', { filePath: skeleton }, exec.signal)
           const pv = await step('uf_preview_new_generate', { nodedata: body.filePath, prompt: args.prompt }, exec.signal)
-          screens.push({ screen: screenName, styled, ...(pv.previewUrl ? { previewUrl: pv.previewUrl } : {}) })
+          screens.push({ screen: screenName, styled, ...(note ? { note } : {}), ...(pv.previewUrl ? { previewUrl: pv.previewUrl } : {}) })
         } catch (cause) {
           if (exec.signal.aborted) throw cause
           screens.push({ screen: screenName, error: cause instanceof Error ? cause.message : String(cause) })
@@ -531,16 +612,19 @@ export function apply(ctx: Context, config: Config) {
     description:
       'NEVER use this to align, arrange or move components ("same line", "same row", "same column", "side by side"): '
       + 'call skeleton_maker_edit for that, it changes the grid numbers. This tool only '
-      + 'SET TAILWIND CSS CLASSES (grid.classNames) on a component, a group or the whole screen of a screen that already exists, exactly as '
-      + 'the user typed them ("!" is added to every class automatically), e.g. "give the Save button !bg-red-400" or "add classes p-4 rounded-xl to formgroup". No model call, nothing '
-      + 'else changes. Only for classes the user named: never invent them. For "give better UI" / "make it look good" use humantoai_beautify. '
+      + 'CHANGE THE LOOK (colours, text, borders, corners, shadow) of a component, a group or the whole screen of a screen that already exists, '
+      + 'e.g. "make the Save button red with round corners" or "give the Save button !bg-red-400". Always pass the user\'s words as "prompt". '
+      + 'Pass "classNames" ONLY when the user typed Tailwind classes: they are set exactly as typed ("!" is added). Never make classes up: '
+      + 'leave "classNames" out and an AI model chooses them from "prompt". Nothing else changes. For "give better UI" use humantoai_beautify. '
       + 'Width and height classes (w-*, h-*, min-*, max-*) are ignored, and on groups / the screen also flex, grid and gap: '
       + 'the grid decides size and position (change them with skeleton_maker_edit). '
       + 'Then run uf_body_new_generate with the returned "skeletonPath", then uf_preview_new_generate (file paths only).',
     parameters: {
-      component: { type: 'string', required: true, description: 'Label or name of the component or group, e.g. "Save" or "formgroup"; "screen" for the whole screen.' },
-      classNames: { type: 'string', required: true, description: 'The Tailwind classes exactly as typed, e.g. "!bg-red-400 rounded-xl". Empty string removes them.' },
-      add: { type: 'boolean', description: 'true = add to the classes it already has. Default: replace them.' },
+      prompt: { type: 'string', description: 'What the user said, e.g. "make the Save button red".' },
+      component: { type: 'string', description: 'Label or name of the component or group, e.g. "Save" or "formgroup"; "screen" for the whole screen. Needed with "classNames".' },
+      classNames: { type: 'string', description: 'Only Tailwind classes the user typed, e.g. "!bg-red-400 rounded-xl". Empty string removes the classes of "component".' },
+      add: { type: 'boolean', description: 'With "classNames": true = add to the classes it already has. Default: replace them.' },
+      model: { type: 'string', description: 'Optional model name override.' },
       application: { type: 'string', description: 'Optional application name. Omit to use the one built most recently.' },
       screen: { type: 'string', description: 'Optional screen name, for an application with several screens. With "application".' },
       filePath: { type: 'string', description: 'Optional exact humantoai file. Normally omitted.' },
@@ -557,7 +641,27 @@ export function apply(ctx: Context, config: Config) {
     },
     async execute(args, exec) {
       const file = openScreen(targetFile(args))
-      const styled = setClassNames(file.screen, args.component, args.classNames, args.add === true)
+      const words = args.prompt?.trim() ?? ''
+      // Classes count as typed when the sentence holds them; else the chat model made them up from a description.
+      const said = words.toLowerCase()
+      const mayClear = /\b(remove|reset|clear|undo|default|original|take (off|away))\b/i.test(words)
+      const listed = args.classNames?.split(/\s+/).filter(Boolean)
+      const typed = listed !== undefined && (!words || (listed.length === 0
+        ? mayClear
+        : listed.every(c => /-|^!?(rounded|shadow|border|underline|italic|uppercase|lowercase|capitalize|truncate)$/.test(c)
+          && said.includes(c.replace(/!/g, '').toLowerCase()))))
+      let styled: string[]
+      if (typed) {
+        if (!args.component) throw new Error('humantoai_style: "classNames" needs "component".')
+        styled = setClassNames(file.screen, args.component, args.classNames!, args.add === true)
+      } else {
+        if (!words) throw new Error('humantoai_style: pass the user\'s words as "prompt", or typed classes as "classNames" with "component".')
+        const parts = styleParts(file.screen, builtTree(file.skeletonPath))
+        const styles = await chooseClasses(changeMessages(parts, words, args.component), parts, mayClear, modelAsked(args.model, userSaid(exec)), exec.signal)
+          .catch((cause: unknown) => { throw new Error(`humantoai_style: nothing was changed, ${cause instanceof Error ? cause.message : String(cause)}`) })
+        styled = addStyles(file.screen, parts, styles, (had, added) => [...kept(had, added), ...added])
+        if (styles.left.length) styled.push(`(left out, the grid decides size and position: ${styles.left.slice(0, 12).join(' ')})`)
+      }
       exec.signal.throwIfAborted()
       file.save()
       return { filePath: file.source, styled, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
@@ -596,7 +700,7 @@ export function apply(ctx: Context, config: Config) {
     },
     async execute(args, exec) {
       const file = openScreen(targetFile(args))
-      const { changes, ignored } = await setValues(file.screen, args.prompt, undefined, args.model, exec.signal)
+      const { changes, ignored } = await setValues(file.screen, args.prompt, undefined, modelAsked(args.model, userSaid(exec)), exec.signal)
       if (changes.length) file.save()
       return { filePath: file.source, values: changes, ignored, ...(file.skeletonPath ? { skeletonPath: file.skeletonPath } : {}) }
     },
@@ -653,7 +757,7 @@ export function apply(ctx: Context, config: Config) {
         const conversation: ChatMessage[] = [{ role: 'user', content: eventsPrompt(file.screen, request, screens) }]
         let reply: unknown
         for (let round = 1; reply === undefined; round++) {
-          const raw = await complete(config, args.model ?? config.model, conversation, exec.signal)
+          const raw = await complete(config, modelAsked(args.model, userSaid(exec)) ?? config.model, conversation, exec.signal)
           try {
             reply = JSON.parse(extractJsonObject(raw)) as unknown
           } catch (cause) {
@@ -768,7 +872,7 @@ export function apply(ctx: Context, config: Config) {
     },
     output: { schema: { type: 'json' }, render: planRender },
     async execute(args, exec) {
-      const { plan, reused } = await ensurePlan(args.prompt, args.replan, args.model, exec.signal)
+      const { plan, reused } = await ensurePlan(args.prompt, args.replan, modelAsked(args.model, userSaid(exec)), exec.signal)
       return { ...plan, planFile: planFile(config.tempDir, plan.slug), reused }
     },
   }))
@@ -793,7 +897,7 @@ export function apply(ctx: Context, config: Config) {
     output: {
       schema: { type: 'json' },
       render: (_args, value) => {
-        const v = value as { application?: string, folder?: string, results?: Array<{ screen: string, ok: boolean, failedAt?: string, error?: string, previewUrl?: string, folder?: string, reused?: boolean }>, unknown?: string[], builtIn?: string[], notBuilt?: string[], onlyListed?: boolean }
+        const v = value as { application?: string, folder?: string, results?: Array<{ screen: string, ok: boolean, failedAt?: string, error?: string, previewUrl?: string, folder?: string, reused?: boolean }>, unknown?: string[], builtIn?: string[], notBuilt?: string[], onlyListed?: boolean, onlyCount?: number }
         const rs = v.results ?? []
         const lines = rs.map(r => (r.ok
           ? `OK   ${r.screen}${r.reused ? ' (already built)' : ''}${r.previewUrl ? ` -> ${r.previewUrl}` : ''}`
@@ -803,6 +907,7 @@ export function apply(ctx: Context, config: Config) {
           type: 'text' as const,
           text: `Application "${String(v.application)}": ${String(rs.length - bad)} of ${String(rs.length)} screens built under ${String(v.folder)}.\n${lines.join('\n')}`
             + `${v.onlyListed ? '\nOnly the screens named in the request were built. Do not build others unless the user asks.' : ''}`
+            + `${v.onlyCount === undefined ? '' : `\nThe user asked for ${String(v.onlyCount)} screen(s) only. Do not build others unless the user asks.`}`
             + `${v.builtIn?.length ? `\nSkipped (built into every application): ${v.builtIn.join(', ')}.` : ''}`
             + `${v.unknown?.length ? `\nNot in the plan: ${v.unknown.join(', ')}.` : ''}`
             + `${v.notBuilt?.length ? `\nPlanned but not built this time: ${v.notBuilt.join(', ')} (call again with "screens" to build them).` : ''}`
@@ -811,8 +916,19 @@ export function apply(ctx: Context, config: Config) {
       },
     },
     async execute(args, exec) {
-      const { plan, wanted } = await ensurePlan(args.prompt, args.replan, args.model, exec.signal, args.screens)
-      const { screens, unknown, builtIn } = wanted.length ? pickScreens(plan, wanted) : pickScreens(plan, args.screens, args.mvpOnly)
+      const model = modelAsked(args.model, userSaid(exec))
+      // The chat model shortens requests: what the user typed about this application still counts.
+      const sentence = userSaid(exec)
+      const app = (text: string): string => (requestedApp(text) ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const own = sentence && (!app(sentence) || app(sentence) === app(args.prompt)) ? sentence : undefined
+      const request = own && namedScreens(own).length && !namedScreens(args.prompt).length ? own : args.prompt
+      const { plan, wanted } = await ensurePlan(request, args.replan, model, exec.signal, args.screens)
+      const picked = wanted.length ? pickScreens(plan, wanted) : pickScreens(plan, args.screens, args.mvpOnly)
+      const { unknown, builtIn } = picked
+      // "with only one screen": the first of the plan's main screens. Screens the user named are not cut.
+      const count = namedScreens(request).length ? undefined : screenCount(own ?? args.prompt) ?? screenCount(args.prompt)
+      const limited = count !== undefined && picked.screens.length > count
+      const screens = limited ? [...picked.screens].sort((a, b) => Number(b.mvp) - Number(a.mvp)).slice(0, count) : picked.screens
       if (!screens.length) throw new Error(`humantoai_build_app: nothing to build${unknown.length ? ` (not in the plan: ${unknown.join(', ')})` : ''}${builtIn.length ? ` (${builtIn.join(', ')} is built into every application and is never generated)` : ''}.`)
       const results: Array<Record<string, unknown>> = []
       for (const screen of screens) {
@@ -824,7 +940,7 @@ export function apply(ctx: Context, config: Config) {
             prompt: `${screen.name} screen of the ${plan.application}${screen.purpose ? `: ${screen.purpose}` : ''}`,
             application: plan.application,
             screen: screen.name,
-            ...(args.model ? { model: args.model } : {}),
+            ...(model ? { model } : {}),
             ...regenerate,
           }, exec.signal)
           at = 'skeleton_maker_generate'
@@ -862,9 +978,10 @@ export function apply(ctx: Context, config: Config) {
         results,
         unknown,
         builtIn,
-        // not offered when the user listed the screens: the chat model would go on and build them
-        notBuilt: wanted.length ? [] : plan.screens.filter(s => !doneSlugs.has(s.slug)).map(s => s.name),
+        // not offered when the user listed or counted the screens: the chat model would go on and build them
+        notBuilt: wanted.length || count !== undefined ? [] : plan.screens.filter(s => !doneSlugs.has(s.slug)).map(s => s.name),
         ...(wanted.length ? { onlyListed: true } : {}),
+        ...(!wanted.length && count !== undefined ? { onlyCount: count } : {}),
       }
     },
   }))

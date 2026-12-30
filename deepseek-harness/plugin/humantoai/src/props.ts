@@ -71,7 +71,7 @@ export function worthFilling(components: Component[], request: string): boolean 
 /** The "_description" texts of the property catalog, to tell the model what each prop does. */
 function descriptionsOf(type: string): Map<string, string> {
   try {
-    const file = new URL(`../../uf_props_edit/catalog/props/${type}.json`, import.meta.url)
+    const file = new URL(`../catalog/props/${type}.json`, import.meta.url)
     const { props } = JSON.parse(readFileSync(file, 'utf8')) as { props?: Array<{ name?: string, _description?: string }> }
     return new Map((props ?? []).flatMap(p => (p.name && p._description ? [[p.name, p._description.slice(0, 90)] as const] : [])))
   } catch {

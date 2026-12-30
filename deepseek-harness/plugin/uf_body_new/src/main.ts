@@ -56,9 +56,9 @@ function normalizeNames(node: InputNode): void {
 
 /**
  * The expanded-catalog counterpart to uf_body: derives the five downstream
- * artifacts from a uf_skeleton_new_generate skeleton. Unlike uf_body, the
- * input already carries real `grid` values on every node (uf_skeleton_new's
- * model places them), so there is no auto-layout step here -- and the tree
+ * artifacts from a skeleton_maker_generate skeleton. Unlike uf_body, the
+ * input already carries real `grid` values on every node (skeleton_maker
+ * places them), so there is no auto-layout step here -- and the tree
  * may nest arbitrarily deep rather than uf_body's fixed 3-level shape.
  */
 function generate(body: unknown, afk: Config & { afk?: string }): GenerateJsonResult {
@@ -108,7 +108,7 @@ export function apply(ctx: Context, config: Config) {
   ctx.tools.register(defineTool({
     name: 'uf_body_new_generate',
     description:
-      'Derive the NDP/NDS/NDU/UFS/UO artifact bundle from a skeleton_maker_generate / uf_skeleton_new_generate '
+      'Derive the NDP/NDS/NDU/UFS/UO artifact bundle from a skeleton_maker_generate '
       + 'node tree (pass skeleton_maker_generate\'s "filePath" as "filePath"; do not re-type the tree) '
       + '(the expanded ui-skeleton-spec.md node catalog, arbitrary nesting depth, grid taken from '
       + 'the input as-is). Pure structural transformation -- no model call.',
@@ -121,7 +121,7 @@ export function apply(ctx: Context, config: Config) {
       nodeTree: {
         type: 'json',
         description: 'Only if you have no filePath: array containing exactly one root node, matching '
-          + 'uf_skeleton_new_generate\'s output shape (every node already carries its own "grid"). '
+          + 'skeleton_maker_generate\'s output shape (every node already carries its own "grid"). '
           + 'A file path string is also accepted here.',
       },
       nodedata: {

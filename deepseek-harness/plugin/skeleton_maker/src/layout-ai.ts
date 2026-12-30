@@ -1,6 +1,7 @@
 import { cellHeightOf, GRID } from './build.ts'
 import type { Cell, LayoutPlan, Rows } from './build.ts'
 import type { Group, ParsedScreen } from './input.ts'
+import { askChosenModel, useFreeModal } from '../../shared/model.ts'
 
 // The layout model. Its ONLY job is the arrangement of the controls on the 24-column grid:
 // which controls share a row and which columns each one covers. It never sees or changes ids,
@@ -140,6 +141,7 @@ const chatUrl = (base: string): string => {
 
 /** One model call; each attempt has its own timeout, and timeouts / 429 / 5xx / empty replies are retried. */
 export async function complete(cfg: LayoutConfig, messages: ChatMessage[], signal: AbortSignal): Promise<string> {
+  if (!useFreeModal()) return askChosenModel(messages, { tool: 'skeleton_maker', signal, timeoutMs: cfg.timeoutMs, attempts: cfg.maxAttempts })
   const endpoint = chatUrl(cfg.apiUrl)
   const maxAttempts = Math.max(1, Math.floor(cfg.maxAttempts))
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {

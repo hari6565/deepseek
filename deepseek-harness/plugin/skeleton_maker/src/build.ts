@@ -1,4 +1,4 @@
-// ParsedScreen -> uf_skeleton_new-format { nodeTree: [ root ] }.
+// ParsedScreen -> { nodeTree: [ root ] }.
 //
 // The humantoai result already says WHAT the controls are, so ids, parents and naming are
 // computed here. WHERE each control sits is either the built-in rule layout (packRows) or an

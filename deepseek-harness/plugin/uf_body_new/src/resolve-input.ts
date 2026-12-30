@@ -9,7 +9,7 @@ const looksLikePath = (s: string): boolean => /^[A-Za-z]:[\\/]/.test(s) || s.sta
  * Accepted (first defined candidate wins):
  *  - the array itself, or a bare root node
  *  - a JSON string of either
- *  - the whole skeleton_maker / uf_skeleton_new result: { nodeTree: [...], filePath? }
+ *  - the whole skeleton_maker result: { nodeTree: [...], filePath? }
  *  - an absolute file path (the "filePath" skeleton_maker_generate returns), as a plain
  *    string or wrapped as { filePath } / '{"filePath": "..."}' -- the file holds the tree
  *    or { nodeTree }.

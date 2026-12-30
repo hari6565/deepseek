@@ -79,7 +79,7 @@ export function reminderFor(hit: ChangeHit, sentence: string): string {
     '- add a component: humantoai_add',
     '- a property (options, disabled, tooltip, table settings): humantoai_props',
     '- "better UI", colours: humantoai_beautify',
-    '- Tailwind classes the user typed: humantoai_style',
+    '- the look of particular components, or Tailwind classes the user typed: humantoai_style',
     'Then do the next step that tool\'s result names.',
   ].join('\n')
 }
